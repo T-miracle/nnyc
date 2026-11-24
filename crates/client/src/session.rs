@@ -1,11 +1,55 @@
-use crate::{network::field, runtime::Engine, worker::Worker};
+use crate::{
+    network::field,
+    runtime::{Engine, HostVideo},
+    worker::Worker,
+};
 use anyhow::{Context, Result, bail, ensure};
 use desk_client::transfer::Wire;
 use desk_windows::{Mode, modes, monitors};
 use serde_json::{Value, json};
+use std::io::Write;
 use std::time::{Duration, Instant};
 
 impl Engine {
+    /// Only allow listed media counters into the optional GUI report. The signalling payload,
+    /// input events, office data and screen pixels are never serialized here.
+    fn record_stats(&mut self, stats: &Value) -> Result<()> {
+        let (Some(file), Some(live)) = (&mut self.report, &self.live) else {
+            return Ok(());
+        };
+        let mut row = json!({
+            "format":1, "entry":"gui", "session":live.id, "host":live.host,
+            "device":self.s.device, "peer":live.peer, "control_ready":self.view.control_ready,
+            "secure":self.view.secure, "host_video":self.view.host_video,
+            "at_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_millis() as u64,
+        });
+        for key in [
+            "path",
+            "frames",
+            "decoded_frames",
+            "audio_buffers",
+            "non_silent_audio_buffers",
+            "width",
+            "height",
+            "source_width",
+            "source_height",
+            "capture_fps",
+            "fps",
+            "decoder",
+            "rtt_ms",
+            "kbps",
+            "packets_received",
+            "packets_lost",
+        ] {
+            if let Some(value) = stats.get(key) {
+                row[key] = value.clone();
+            }
+        }
+        let mut line = serde_json::to_vec(&row)?;
+        line.push(b'\n');
+        file.write_all(&line)?;
+        Ok(())
+    }
     pub fn cancel_transfers(&mut self) {
         self.next_ack.clear();
         for message in self.files.cancel_all() {
@@ -92,6 +136,7 @@ impl Engine {
         self.data(json!({"op":"frame_check","nonce":nonce}))
     }
     pub fn start_media(&mut self, host: bool, ice: &Value) -> Result<()> {
+        ensure!(!host || !self.view.viewer_only, "该端点只允许作为主控");
         if host && let Some(grace) = &self.grace {
             let session = self.live.as_mut().context("没有会话")?;
             ensure!(
@@ -125,7 +170,12 @@ impl Engine {
         } else {
             None
         };
-        let mut cfg = json!({"type":"init","profile":if self.s.relay{"low"}else{"balanced"},"ice_servers":ice,
+        let profile = if self.s.relay || (host && self.s.force_software) {
+            "low"
+        } else {
+            "balanced"
+        };
+        let mut cfg = json!({"type":"init","profile":profile,"force_software":self.s.force_software,"ice_servers":ice,
             "relay_only":self.s.relay,"hwnd":if host{0}else{self.hwnd},"headless":self.lab && self.hwnd==0 && !host,"test_source":self.lab && host});
         if let Some(m) = mon {
             cfg["device"] = json!(m.id);
@@ -142,7 +192,7 @@ impl Engine {
         }
         live.relay_reduced = self.s.relay;
         self.view.muted = false;
-        self.view.quality = if self.s.relay { "low" } else { "balanced" }.into();
+        self.view.quality = profile.into();
         self.view.rendered = 0;
         self.view.stats = Value::Null;
         self.last_clip = if self.lab {
@@ -181,6 +231,16 @@ impl Engine {
             "state"=>{self.view.status=format!("媒体连接 · {}",v["state"].as_str().unwrap_or(""));if matches!(v["state"].as_str(),Some("failed"|"disconnected")){self.interrupt("媒体连接中断，正在等待重连");}}
             "stats"=>{
                 self.view.stats=v.clone();
+                if host && live.channel && v["encoder"].is_string() {
+                    let capture = HostVideo::read(&v)?;
+                    if Some(&capture) != self.view.host_video.as_ref() {
+                        let mut msg = serde_json::to_value(&capture)?;
+                        msg["op"] = json!("capture_state");
+                        self.data(msg)?;
+                        if capture.compatibility {self.view.quality="low".into();}
+                        self.view.host_video=Some(capture);
+                    }
+                }
                 if v["path"]=="relay" && !self.live.as_ref().unwrap().relay_reduced {
                     self.live.as_mut().unwrap().relay_reduced=true;
                     self.view.quality="low".into();
@@ -200,6 +260,10 @@ impl Engine {
                     self.view.rendered=frames;
                 }
                 if let (Some(w),Some(h))=(v["width"].as_u64(),v["height"].as_u64())&& w>0&&h>0{self.view.width=w as u32;self.view.height=h as u32;}
+                if let Err(error)=self.record_stats(&v) {
+                    self.report = None;
+                    return Err(error.context("会话测量文件写入失败"));
+                }
             }
             "geometry"=>{if let (Some(w),Some(h))=(v["width"].as_u64(),v["height"].as_u64()){self.view.width=w as u32;self.view.height=h as u32;}
             }
@@ -222,6 +286,14 @@ impl Engine {
         let live = self.live.as_ref().context("没有会话")?;
         let host = live.host;
         let op = field(p, "op")?;
+        if op == "capture_state" && !host {
+            let capture = HostVideo::read(p)?;
+            if capture.compatibility {
+                self.view.quality = "low".into();
+            }
+            self.view.host_video = Some(capture);
+            return Ok(());
+        }
         if op == "frame_ready" && host {
             if live
                 .challenge
@@ -328,12 +400,17 @@ impl Engine {
             "quality" if host => {
                 let profile = field(p, "profile")?;
                 ensure!(matches!(profile, "high" | "balanced" | "low"), "未知画质");
-                let chosen = if self.view.stats["path"] == "relay" {
+                let chosen = if self.s.relay
+                    || self.s.force_software
+                    || self.view.stats["path"] == "relay"
+                    || self.view.stats["compatibility"] == true
+                {
                     "low"
                 } else {
                     profile
                 };
                 self.worker(json!({"type":"quality","profile":chosen}))?;
+                self.view.quality = chosen.into();
                 self.data(json!({"op":"quality_state","profile":chosen}))?;
             }
             "quality_state" if !host => self.view.quality = field(p, "profile")?.into(),
@@ -438,7 +515,7 @@ impl Engine {
                 self.redial = Some((peer, until, now + Duration::from_secs(2)));
             }
         }
-        if !self.lab {
+        if !self.lab && !self.view.viewer_only {
             if let Err(e) = self.guard.tick() {
                 self.last_guard_error = e.to_string();
                 self.view.status = self.last_guard_error.clone();

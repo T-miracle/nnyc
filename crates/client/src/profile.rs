@@ -19,6 +19,7 @@ pub struct Settings {
     pub allow: bool,
     pub privacy: bool,
     pub relay: bool,
+    pub force_software: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -32,6 +33,7 @@ impl Default for Settings {
             allow: false,
             privacy: false,
             relay: false,
+            force_software: false,
         }
     }
 }

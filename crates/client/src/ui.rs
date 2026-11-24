@@ -222,6 +222,7 @@ impl Desk {
         let enabled = v.allow;
         let privacy = v.privacy;
         let relay = v.relay;
+        let software = v.force_software;
         let boot = std::env::current_exe()
             .is_ok_and(|p| p.with_file_name("startup-status.json").is_file());
         let local = panel()
@@ -229,24 +230,27 @@ impl Desk {
             .child(div().text_xl().child("本机设置"))
             .child(v.name.clone())
             .child(label(format!("登录账号 · {}", v.user)))
-            .child(self.action(
-                if enabled {
-                    "关闭被控"
-                } else {
-                    "允许本机被控"
-                },
-                !enabled,
-                move || Command::Allow { enabled: !enabled },
-            ))
-            .child(self.action(
-                if privacy {
-                    "连接时防窥 · 已开启"
-                } else {
-                    "连接时防窥 · 已关闭"
-                },
-                false,
-                move || Command::Privacy { enabled: !privacy },
-            ))
+            .when(v.viewer_only, |p| p.child(label("本机仅作主控")))
+            .when(!v.viewer_only, |p| {
+                p.child(self.action(
+                    if enabled {
+                        "关闭被控"
+                    } else {
+                        "允许本机被控"
+                    },
+                    !enabled,
+                    move || Command::Allow { enabled: !enabled },
+                ))
+                .child(self.action(
+                    if privacy {
+                        "连接时防窥 · 已开启"
+                    } else {
+                        "连接时防窥 · 已关闭"
+                    },
+                    false,
+                    move || Command::Privacy { enabled: !privacy },
+                ))
+            })
             .child(self.action(
                 if relay {
                     "仅用中继 · 已开启"
@@ -257,18 +261,30 @@ impl Desk {
                 move || Command::Relay { enabled: !relay },
             ))
             .child(label("防窥恢复快捷键   Ctrl + Alt + Shift + F10"))
+            .child(self.action(
+                if software {
+                    "编解码 · 强制软件"
+                } else {
+                    "编解码 · 自动选择"
+                },
+                false,
+                move || Command::SoftwareVideo { enabled: !software },
+            ))
             .child(self.action("检测防窥驱动", false, || Command::CheckPrivacyDisplay))
-            .when((enabled || boot) && crate::boot_status::available(), |p| {
-                p.child(self.action(
-                    if boot {
-                        "停用开机状态上报"
-                    } else {
-                        "配置开机状态上报"
-                    },
-                    false,
-                    move || Command::StartupStatus { enabled: !boot },
-                ))
-            })
+            .when(
+                !v.viewer_only && (enabled || boot) && crate::boot_status::available(),
+                |p| {
+                    p.child(self.action(
+                        if boot {
+                            "停用开机状态上报"
+                        } else {
+                            "配置开机状态上报"
+                        },
+                        false,
+                        move || Command::StartupStatus { enabled: !boot },
+                    ))
+                },
+            )
             .child(self.action("退出账号", false, || Command::Logout));
         div().flex().items_start().gap_4().child(list).child(local)
     }
@@ -327,6 +343,12 @@ impl Desk {
         }
         let mut quality = row().child(label("串流画质"));
         for (name, p) in [("720p30", "low"), ("1080p60", "balanced"), ("4K60", "high")] {
+            if p != "low"
+                && (v.host_video.as_ref().is_some_and(|c| c.compatibility)
+                    || v.stats["path"] == "relay")
+            {
+                continue;
+            }
             quality = quality.child(self.remote(name, json!({"op":"quality","profile":p})));
         }
         let show = cx.weak_entity();
@@ -475,8 +497,25 @@ impl Render for Desk {
             }
         }
         let stats = if session {
+            let codec = v
+                .host_video
+                .as_ref()
+                .map(|video| {
+                    format!(
+                        "{} / {}{}",
+                        video.capture_source,
+                        video.encoder,
+                        if video.compatibility {
+                            " · 软件 720p30 档"
+                        } else {
+                            ""
+                        }
+                    )
+                })
+                .unwrap_or_default();
+            let decoder = v.stats["decoder"].as_str().unwrap_or("");
             format!(
-                "{}  {}×{}  {:.0} fps   {:.1} Mbps   RTT {}   {}",
+                "{codec} {decoder}   {}  {}×{}  {:.0} fps   {:.1} Mbps   RTT {}   {}",
                 v.stats["path"].as_str().unwrap_or("协商中"),
                 v.width,
                 v.height,

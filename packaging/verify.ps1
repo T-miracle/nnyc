@@ -43,7 +43,7 @@ try {
     $env:GST_REGISTRY_1_0 = Join-Path $checkRoot 'registry.bin'
     $env:GST_PLUGIN_SCANNER_1_0 = Join-Path $root 'libexec/gstreamer-1.0/gst-plugin-scanner.exe'
     $inspect = Join-Path $root 'bin/gst-inspect-1.0.exe'
-    foreach ($element in @('webrtcbin','nicesrc','d3d11screencapturesrc','opusenc','rtph264pay','wasapi2src','interaudiosrc')) {
+    foreach ($element in @('webrtcbin','nicesrc','d3d11screencapturesrc','gdiscreencapsrc','x264enc','avdec_h264','opusenc','rtph264pay','wasapi2src','interaudiosrc')) {
         & $inspect --exists $element
         if ($LASTEXITCODE -ne 0) { throw "Packaged GStreamer element unavailable: $element" }
     }
@@ -53,7 +53,7 @@ try {
     if ($LASTEXITCODE -notin @(0,2)) { throw 'Packaged read-only privacy display probe failed.' }
     $output = @('{"type":"init","headless":true,"muted":true}', '{"type":"close"}') | & (Join-Path $app 'desk-media.exe') viewer
     if ($LASTEXITCODE -ne 0 -or ($output -join ' ') -match '"type":"error"') { throw "Packaged WebRTC viewer initialization failed: $output" }
-    Write-Output "Verified SHA-256, three packaged executables, seven private GStreamer elements, desk-client and the headless media viewer."
+    Write-Output "Verified SHA-256, three packaged executables, desktop and software video plugins, desk-client and the headless media viewer."
     $repo = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
     if ($Ui) { & (Join-Path $repo 'scripts/test-ui.ps1') -BinDir $app }
     if ($Signal) {

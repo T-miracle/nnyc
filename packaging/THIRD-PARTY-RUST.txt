@@ -1,5 +1,5 @@
 DeskStream — Rust dependency licenses and source provenance
-Cargo.lock SHA-256  a7f37f374544a9fe07b5d0e42b82f2dc93757fa3809ee8cebb794d62a3e16cd4
+Cargo.lock SHA-256  07c52d7eca799c21f01a9f70969e0ad85f66b7b01deafb7b94a1a12aaac54dc8
 
 Windows x64 installer: desk-client.exe, desk-media.exe, desk-service.exe (desk-windows crate).
 Linux x86_64 GNU package: desk-signal.
@@ -621,11 +621,11 @@ derive_more-impl 2.1.1   [Windows]
   Project: https://github.com/JelteF/derive_more
   published crate: LICENSE -> texts/8a35369f3ca263b3c62fbb5032947e53b6bfebc6c8a4d1bb982de1c069f6fba5.txt
 
-desk-client 0.1.0   [Windows]
+desk-client 0.1.1   [Windows]
   Declared license: unspecified in workspace manifest
   Workspace source: crates/client
 
-desk-media 0.1.0   [Windows]
+desk-media 0.1.1   [Windows]
   Declared license: unspecified in workspace manifest
   Workspace source: crates/media
 

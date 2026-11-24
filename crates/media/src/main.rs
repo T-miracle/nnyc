@@ -51,6 +51,7 @@ struct Init {
     ice_servers: Vec<IceServer>,
     relay_only: bool,
     test_source: bool,
+    force_software: bool,
     headless: bool,
     muted: bool,
 }
@@ -286,7 +287,7 @@ impl Session {
             .to_lowercase();
             emit(json!({"type":"state","state":state}));
         });
-        let playback = Playback::default();
+        let mut playback = Playback::default();
         playback.muted.store(init.muted, Ordering::Relaxed);
         // A fallback relay can be selected before the first stats callback. Begin within
         // its budget whenever TURN is available and promote only on a confirmed direct route.
@@ -310,8 +311,10 @@ impl Session {
                 init.monitor.unwrap_or(-1),
                 monitor,
                 profile,
+                init.force_software,
             )?)
         } else {
+            playback.select_decoder(init.force_software)?;
             let hwnd = overlay::child(if init.headless { 0 } else { init.hwnd })?;
             let view = playback.clone();
             // The RTC owns this closure. A weak reference avoids a pipeline/element cycle.
@@ -365,7 +368,11 @@ impl Session {
         }
         session.pipeline.set_state(gst::State::Playing)?;
         emit(
-            json!({"type":"ready","encoder":session.capture.as_ref().map(|c|c.encoder_name),"profile":profile}),
+            json!({"type":"ready","encoder":session.capture.as_ref().map(|c|c.encoder_name),
+                "capture_source":session.capture.as_ref().map(|c|c.source_name),
+                "decoder":session.playback.decoder,
+                "compatibility":session.capture.as_ref().is_some_and(|c|c.encoder_name=="x264enc") || session.playback.decoder==Some("avdec_h264"),
+                "profile":session.capture.as_ref().map_or(profile, |c| c.profile)}),
         );
         Ok(session)
     }
@@ -500,7 +507,7 @@ impl Session {
             } else {
                 self.requested_profile
             };
-            if target != c.profile {
+            if c.effective_profile(target) != c.profile {
                 c.set_profile(target)?;
             }
             if let Some((sw, sh, w, h)) = c.refresh()? {
@@ -515,6 +522,21 @@ impl Session {
                 stats["height"] = h.into();
             }
             stats["profile"] = serde_json::to_value(c.profile)?;
+            stats["capture_source"] = c.source_name.into();
+            stats["encoder"] = c.encoder_name.into();
+            stats["compatibility"] = (c.encoder_name == "x264enc").into();
+            stats["capture_fps"] = json!(c.capture_fps());
+            let (capture_caps, encoder_caps) = c.negotiated_caps();
+            stats["capture_caps"] = json!(capture_caps);
+            stats["encoder_caps"] = json!(encoder_caps);
+        } else {
+            stats["decoder"] = json!(self.playback.decoder);
+            stats["compatibility"] = (self.playback.decoder == Some("avdec_h264")).into();
+            stats["decoder_caps"] = json!(
+                self.pipeline
+                    .by_name("decoder")
+                    .and_then(|d| streams::negotiated_caps(&d, "src"))
+            );
         }
         emit(stats);
         Ok(())

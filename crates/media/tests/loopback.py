@@ -51,10 +51,12 @@ def preview_window():
     return hwnd
 
 
-def main():
+def main(argv=None, *, worker_env=None, ice_by_role=None, forward_signal=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("exe")
     parser.add_argument("--capture", action="store_true", help="Use real desktop and WASAPI loopback")
+    parser.add_argument("--software", action="store_true", help="Force software codecs and ordinary Windows desktop capture")
+    parser.add_argument("--expect-auto-software", action="store_true", help="Require automatic software fallback on a host/viewer without hardware codecs")
     parser.add_argument("--preview", action="store_true", help="Use D3D11 playback and a hidden HWND")
     parser.add_argument("--device", help="Select a GDI display name")
     parser.add_argument("--loopback-device", help="WASAPI endpoint with a known test signal; validates decoded sound and mute")
@@ -74,7 +76,7 @@ def main():
     parser.add_argument("--fallback-turn",action="store_true",
                         help="Offer TURN alongside host candidates but only relay remote relay candidates")
     parser.add_argument("--seconds",type=int,default=3)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.fixture_log:
         records = painted(args.fixture_log)
         if not records:
@@ -90,23 +92,29 @@ def main():
     test_text = "中文回环" + ("\n" * 48000 if args.large_text else "")
     hwnd = preview_window() if args.preview else 0
     events = queue.Queue()
-    viewer_env=dict(os.environ)
+    viewer_env=dict(os.environ if worker_env is None else worker_env)
     if args.marker_json:
         viewer_env["DESK_MEDIA_OPTICAL_MARKER"]=json.dumps(json.loads(args.marker_json))
     marker_log = open(args.optical_log, "x", encoding="utf-8") if args.optical_log else None
     procs = {role: subprocess.Popen([args.exe, role], stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE, text=True, encoding="utf-8",env=viewer_env if role=="viewer" else None)
+        stdout=subprocess.PIPE, text=True, encoding="utf-8",env=viewer_env if role=="viewer" else worker_env,
+        stderr=subprocess.DEVNULL if ice_by_role else None)
         for role in ("host", "viewer")}
     try:
         for role, proc in procs.items():
             threading.Thread(target=read, args=(role, proc, events), daemon=True).start()
         use_turn=args.turn or args.fallback_turn
-        ice = {"relay_only":args.turn, "ice_servers":[{"urls":[os.environ["DESK_TEST_TURN_URL"]],
-            "username":os.environ["DESK_TEST_TURN_USER"],"credential":os.environ["DESK_TEST_TURN_PASSWORD"]}]} if use_turn else {}
+        def ice(role):
+            if not use_turn:
+                return {}
+            if ice_by_role:
+                return {"relay_only": args.turn, "ice_servers": [ice_by_role[role]]}
+            return {"relay_only": args.turn, "ice_servers": [{"urls": [os.environ["DESK_TEST_TURN_URL"]],
+                    "username": os.environ["DESK_TEST_TURN_USER"], "credential": os.environ["DESK_TEST_TURN_PASSWORD"]}]}
         check_mute = not args.preview and (not args.capture or bool(args.loopback_device))
-        send(procs["viewer"], {"type":"init","headless":not args.preview,"hwnd":hwnd,"muted":not check_mute,**ice})
-        send(procs["host"], {"type":"init","test_source":not args.capture,"profile":args.profile,
-            "device":args.device,"loopback_device":args.loopback_device,**ice})
+        send(procs["viewer"], {"type":"init","force_software":args.software,"headless":not args.preview,"hwnd":hwnd,"muted":not check_mute,**ice("viewer")})
+        send(procs["host"], {"type":"init","force_software":args.software,"test_source":not args.capture,"profile":args.profile,
+            "device":args.device,"loopback_device":args.loopback_device,**ice("host")})
         start = time.monotonic()
         received, connected = set(), set()
         stats, geometry = {}, {}
@@ -116,7 +124,7 @@ def main():
         last_sample = None
         changed = False
         monitor_ready = False
-        marker_serials = set()
+        first_decoded_ms = {}
         pre_change_frames = 0
         mute_stage = 0
         muted_count = None
@@ -135,7 +143,8 @@ def main():
             if kind in ("ice","sdp"):
                 if args.fallback_turn and kind=="ice" and " typ relay" not in message["candidate"]:
                     continue
-                send(procs[other],message)
+                received_signal = forward_signal(role, other, message) if forward_signal else message
+                send(procs[other],received_signal)
             elif kind=="channel" and message["open"]:
                 connected.add(role)
             elif kind=="data":
@@ -167,7 +176,7 @@ def main():
                 assert message["epoch"]==73
                 monitor_ready = True
             elif role=="viewer" and kind=="optical":
-                marker_serials.add(message["serial"])
+                first_decoded_ms.setdefault(message["serial"], message["unix_ms"])
                 if marker_log:
                     marker_log.write(json.dumps(message)+"\n")
                     marker_log.flush()
@@ -192,28 +201,41 @@ def main():
                     and stats.get("viewer",{}).get("audio_buffers",0)>0
                     and (not check_mute or mute_stage==4)
                     and (not (args.switch_device or args.reselect_monitor) or monitor_ready)
-                    and (not args.marker_json or len(marker_serials)>=3)
+                    and (not args.marker_json or len(first_decoded_ms)>=3)
                     and stats["viewer"]["frames"] > pre_change_frames+5):
                 assert stats["viewer"]["width"] > 0 and geometry.get("source_width",0)>0
                 for peer in ("host","viewer"):
                     assert stats[peer]["path"] in (("relay",) if use_turn else ("lan","direct"))
-                if use_turn:
+                if args.software or args.expect_auto_software:
+                    host, viewer = stats["host"], stats["viewer"]
+                    assert host.get("encoder") == "x264enc" and host.get("compatibility"), host
+                    assert viewer.get("decoder") == "avdec_h264" and viewer.get("compatibility"), viewer
+                    assert host.get("capture_source") == ("gdiscreencapsrc" if args.capture else "videotestsrc"), host
+                    assert host["profile"] == "low" and 0 < host["capture_fps"] <= 30
+                    assert 0 < viewer["width"] <= 1280 and 0 < viewer["height"] <= 720
+                    assert host["capture_caps"].startswith("video/x-raw")
+                    assert host["encoder_caps"].startswith("video/x-h264")
+                    assert viewer["decoder_caps"].startswith("video/x-raw")
+                elif use_turn:
                     assert stats["host"]["profile"]=="low" and stats["viewer"]["height"]<=720
                 elif args.switch_profile:
                     assert stats["host"]["profile"]==args.switch_profile
                     max_h = {"low":720,"balanced":1080,"high":2160}[args.switch_profile]
                     assert stats["viewer"]["height"]==min(geometry["source_height"],max_h)
                 if args.fixture_log:
-                    written = {event["serial"] for event in painted(args.fixture_log)}
-                    assert marker_serials.issubset(written), "Decoded serial missing from fixture paint log"
-                print(json.dumps({"data_both_ways":True,"mute_verified":check_mute,"capture":args.capture,"preview":args.preview,
-                    "distinct_marker_serials":len(marker_serials),
+                    first_painted_ms = {}
+                    for event in painted(args.fixture_log):
+                        first_painted_ms.setdefault(event["serial"], event["unix_ms"])
+                    for serial, decoded_ms in first_decoded_ms.items():
+                        assert serial in first_painted_ms, "Decoded serial missing from fixture paint log"
+                        assert first_painted_ms[serial] <= decoded_ms, "Decoded serial predates its first local paint"
+                return {"data_both_ways":True,"mute_verified":check_mute,"capture":args.capture,"preview":args.preview,
+                    "distinct_marker_serials":len(first_decoded_ms),
                     "sample_seconds":last_sample-first_picture,
                     "mean_rendered_fps":(stats["viewer"]["frames"]-first_picture_frames)/(last_sample-first_picture),
-                    "geometry":geometry,"stats":stats},ensure_ascii=False),flush=True)
-                return
-        if args.marker_json and len(marker_serials)<3:
-            raise TimeoutError(f"Only {len(marker_serials)} distinct valid markers in {stats.get('viewer',{}).get('frames',0)} decoded frames. Verify the selected display, unlocked session and unobscured marker rectangle.")
+                    "geometry":geometry,"stats":stats}
+        if args.marker_json and len(first_decoded_ms)<3:
+            raise TimeoutError(f"Only {len(first_decoded_ms)} distinct valid markers in {stats.get('viewer',{}).get('frames',0)} decoded frames. Verify the selected display, unlocked session and unobscured marker rectangle.")
         raise TimeoutError(f"connected={connected} received={received} geometry={geometry} stats={stats}")
     finally:
         if marker_log:
@@ -235,4 +257,4 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    print(json.dumps(main(), ensure_ascii=False), flush=True)

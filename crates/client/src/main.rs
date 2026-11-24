@@ -38,6 +38,12 @@ struct Args {
     /// Loopback-only diagnostics: isolates input, clipboard and lock effects from the physical session.
     #[arg(long, requires = "profile")]
     lab: bool,
+    /// Record sanitized media measurements from the ordinary foreground GUI to a new JSONL file.
+    #[arg(long, conflicts_with_all = ["lab", "console", "background_host"])]
+    session_report: Option<std::path::PathBuf>,
+    /// Only initiate outbound control sessions from this profile.
+    #[arg(long, requires = "profile", conflicts_with_all = ["lab", "background_host"])]
+    viewer_only: bool,
 }
 #[cfg(windows)]
 fn run() -> anyhow::Result<()> {
@@ -59,6 +65,10 @@ fn run() -> anyhow::Result<()> {
     match lock.try_lock() {
         Ok(()) => {}
         Err(std::fs::TryLockError::WouldBlock) if !args.console => {
+            ensure!(
+                args.session_report.is_none() && !args.viewer_only,
+                "该配置已运行，请先退出客户端再开始测量"
+            );
             if !args.background_host {
                 std::fs::write(dir.join("activate-window"), [])?;
             }
@@ -67,6 +77,12 @@ fn run() -> anyhow::Result<()> {
         Err(e) => return Err(anyhow::anyhow!("无法独占设备配置：{e}")),
     }
     let settings = profile::Settings::load(&dir)?;
+    if args.viewer_only {
+        ensure!(
+            !settings.allow && !dir.join("display-state.json").try_exists()?,
+            "请使用独立的主控配置目录"
+        );
+    }
     if args.background_host && (!settings.allow || settings.token.is_empty()) {
         return Ok(());
     }
@@ -86,12 +102,18 @@ fn run() -> anyhow::Result<()> {
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
     let state = view.clone();
     let cfg = settings.clone();
+    let report = args
+        .session_report
+        .map(std::fs::File::create_new)
+        .transpose()?;
     let thread = std::thread::spawn(move || -> anyhow::Result<()> {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .enable_all()
             .build()?;
-        let engine = runtime::Engine::new(dir, cfg, state, args.lab, args.service_stop_event)?;
+        let mut engine = runtime::Engine::new(dir, cfg, state, args.lab, args.service_stop_event)?;
+        engine.report = report;
+        engine.view.viewer_only = args.viewer_only;
         rt.block_on(engine.run(rx));
         Ok(())
     });

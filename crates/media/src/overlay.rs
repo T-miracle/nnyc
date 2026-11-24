@@ -64,6 +64,38 @@ mod win {
         Ok(query.1)
     }
 
+    /// winscreencap addresses a screen by its position in EnumDisplayMonitors.
+    pub fn gdi_monitor(index: i32, handle: u64) -> Result<i32> {
+        use windows_sys::Win32::Foundation::POINT;
+        unsafe extern "system" fn collect(m: HMONITOR, _: HDC, _: *mut RECT, data: isize) -> i32 {
+            unsafe { (&mut *(data as *mut Vec<u64>)).push(m as u64) };
+            1
+        }
+        let mut monitors = Vec::<u64>::new();
+        unsafe {
+            EnumDisplayMonitors(
+                ptr::null_mut(),
+                ptr::null(),
+                Some(collect),
+                &mut monitors as *mut _ as isize,
+            )
+        };
+        let selected = if handle != 0 {
+            handle
+        } else if index >= 0 {
+            *monitors
+                .get(index as usize)
+                .ok_or_else(|| anyhow::anyhow!("Display index {index} is no longer attached"))?
+        } else {
+            unsafe { MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY) as u64 }
+        };
+        monitors
+            .iter()
+            .position(|&m| m == selected)
+            .map(|i| i as i32)
+            .ok_or_else(|| anyhow::anyhow!("Selected display is no longer attached"))
+    }
+
     /// Create a disabled surface under the GUI's preview HWND and pump its messages.
     pub fn child(parent: usize) -> Result<usize> {
         if parent == 0 {
@@ -135,6 +167,10 @@ pub fn init_dpi() {}
 pub fn monitor_handle(device: Option<&str>) -> anyhow::Result<u64> {
     anyhow::ensure!(device.is_none(), "GDI device names require Windows");
     Ok(0)
+}
+#[cfg(not(windows))]
+pub fn gdi_monitor(_: i32, _: u64) -> anyhow::Result<i32> {
+    anyhow::bail!("Desktop capture requires Windows");
 }
 #[cfg(not(windows))]
 pub fn child(parent: usize) -> anyhow::Result<usize> {

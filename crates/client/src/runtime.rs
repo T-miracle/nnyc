@@ -40,6 +40,9 @@ pub enum Command {
     Relay {
         enabled: bool,
     },
+    SoftwareVideo {
+        enabled: bool,
+    },
     Revoke {
         id: String,
     },
@@ -65,13 +68,45 @@ pub enum Command {
     },
     Quit,
 }
+#[derive(Clone, Serialize, PartialEq)]
+pub struct HostVideo {
+    pub capture_source: String,
+    pub encoder: String,
+    pub compatibility: bool,
+}
+
+impl HostVideo {
+    pub fn read(v: &Value) -> Result<Self> {
+        let plugin = |key| -> Result<String> {
+            let name = field(v, key)?;
+            ensure!(
+                !name.is_empty()
+                    && name.len() <= 64
+                    && name
+                        .bytes()
+                        .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-')),
+                "无效的媒体插件名"
+            );
+            Ok(name.into())
+        };
+        Ok(Self {
+            capture_source: plugin("capture_source")?,
+            encoder: plugin("encoder")?,
+            compatibility: v["compatibility"].as_bool().context("缺少编码档位")?,
+        })
+    }
+}
+
 #[derive(Clone, Default, Serialize, PartialEq)]
 pub struct View {
+    pub viewer_only: bool,
     pub signed: bool,
     pub online: bool,
     pub allow: bool,
     pub privacy: bool,
     pub relay: bool,
+    pub force_software: bool,
+    pub host_video: Option<HostVideo>,
     pub server: String,
     pub user: String,
     pub name: String,
@@ -144,6 +179,7 @@ pub(super) struct HostGrace {
 }
 
 pub struct Engine {
+    pub report: Option<std::fs::File>,
     pub s: Settings,
     pub dir: PathBuf,
     pub view: View,
@@ -190,6 +226,7 @@ impl Engine {
         let inbox = dir.join("Received");
         Files::clean_staging(&inbox)?;
         Ok(Self {
+            report: None,
             s,
             dir,
             view: View {
@@ -228,6 +265,7 @@ impl Engine {
         self.view.privacy = self.s.privacy;
         self.view.allow = self.s.allow;
         self.view.relay = self.s.relay;
+        self.view.force_software = self.s.force_software;
         self.view.name = self.s.name.clone();
         self.view.user = self.s.user.clone();
         self.view.device = self.s.device.clone();
@@ -331,6 +369,7 @@ impl Engine {
         self.view.screens.clear();
         self.view.modes.clear();
         self.view.stats = Value::Null;
+        self.view.host_video = None;
         self.view.rendered = 0;
         self.view.control_ready = false;
         self.view.secure = false;
@@ -421,6 +460,7 @@ impl Engine {
                 .into();
             }
             Command::Allow { enabled } => {
+                ensure!(!self.view.viewer_only, "此窗口仅用于控制其他电脑");
                 self.s.allow = enabled;
                 if !enabled && (self.live.as_ref().is_some_and(|s| s.host) || self.grace.is_some())
                 {
@@ -429,6 +469,7 @@ impl Engine {
                 self.s.save(&self.dir)?;
             }
             Command::StartupStatus { enabled } => {
+                ensure!(!self.view.viewer_only, "此窗口仅用于控制其他电脑");
                 ensure!(
                     self.live.is_none() && !self.lab,
                     "请在普通安装版的空闲会话中配置"
@@ -451,6 +492,7 @@ impl Engine {
                     tokio::task::spawn_blocking(desk_windows::privacy_display_report).await??;
             }
             Command::Privacy { enabled } => {
+                ensure!(!self.view.viewer_only, "此窗口仅用于控制其他电脑");
                 if enabled && !self.lab && !self.guard.privacy_active() {
                     ensure!(
                         desk_windows::has_privacy_display()?,
@@ -470,6 +512,14 @@ impl Engine {
             Command::Relay { enabled } => {
                 ensure!(self.live.is_none(), "请在连接前切换中继策略");
                 self.s.relay = enabled;
+                self.s.save(&self.dir)?;
+            }
+            Command::SoftwareVideo { enabled } => {
+                ensure!(
+                    self.live.is_none() && self.requested.is_empty(),
+                    "请在连接前切换编解码方式"
+                );
+                self.s.force_software = enabled;
                 self.s.save(&self.dir)?;
             }
             Command::Revoke { id } => {
@@ -560,7 +610,8 @@ impl Engine {
                 "request" => {
                     let id = field(&v, "session_id")?.to_owned();
                     let peer = field(&v, "peer_id")?.to_owned();
-                    let allow = self.s.allow
+                    let allow = !self.view.viewer_only
+                        && self.s.allow
                         && self.live.is_none()
                         && self
                             .grace
@@ -682,6 +733,63 @@ mod tests {
         c.selected = "screen-2".into();
         engine.live = Some(c);
         engine
+    }
+
+    #[test]
+    fn only_viewer_accepts_capture_state_and_discards_it_after_disconnect() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut e = lab_host(dir.path().to_owned());
+        let msg = json!({"type":"data","payload":{"op":"capture_state","capture_source":"gdiscreencapsrc","encoder":"x264enc","compatibility":true}});
+        assert!(e.media_event(msg.clone()).is_err());
+        assert!(e.view.host_video.is_none());
+        e.live.as_mut().unwrap().host = false;
+        e.media_event(msg).unwrap();
+        assert!(e.view.host_video.as_ref().unwrap().compatibility);
+        assert!(e.media_event(json!({"type":"data","payload":{"op":"capture_state","encoder":"not a plugin name","capture_source":"gdiscreencapsrc","compatibility":false}})).is_err());
+        e.stop_session(false, "test");
+        assert!(e.view.host_video.is_none());
+    }
+
+    #[test]
+    fn gui_report_includes_media_counters_and_omits_office_and_identity_secrets() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("capture.jsonl");
+        let mut e = lab_host(dir.path().to_owned());
+        e.live.as_mut().unwrap().channel = false;
+        e.s.token = "private-token".into();
+        e.s.secret = "private-device-secret".into();
+        e.report = Some(std::fs::File::create_new(&path).unwrap());
+        e.media_event(json!({"type":"stats","frames":42,"path":"lan","clipboard":"private-clipboard","candidate":"private-address"})).unwrap();
+        let data = std::fs::read_to_string(path).unwrap();
+        let row: Value = serde_json::from_str(&data).unwrap();
+        assert_eq!(row["frames"], 42);
+        assert_eq!(row["session"], "old-session");
+        assert!(!data.contains("private-"));
+    }
+
+    #[tokio::test]
+    async fn viewer_only_rejects_hosting_even_with_a_saved_permission() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut e = Engine::new(
+            dir.path().into(),
+            Settings::default(),
+            Default::default(),
+            false,
+            None,
+        )
+        .unwrap();
+        e.view.viewer_only = true;
+        assert!(e.command(Command::Allow { enabled: true }).await.is_err());
+        e.s.allow = true;
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        e.wire = Some(tx);
+        e.event(NetEvent::Received(
+            json!({"type":"request","session_id":"s","peer_id":"p"}),
+        ))
+        .await
+        .unwrap();
+        assert_eq!(rx.recv().await.unwrap()["type"], "reject");
+        assert!(e.live.is_none());
     }
 
     #[test]
