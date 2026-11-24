@@ -1,0 +1,216 @@
+[
+  {
+    "packages": [
+      "accesskit:0.24.1"
+    ],
+    "source": "https://raw.githubusercontent.com/AccessKit/accesskit/a55d3e1a18bb9ef0e4bccc9083fb13c3e0ad8969/LICENSE-APACHE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+    "packages": [
+      "accesskit:0.24.1"
+    ],
+    "source": "https://raw.githubusercontent.com/AccessKit/accesskit/a55d3e1a18bb9ef0e4bccc9083fb13c3e0ad8969/LICENSE-MIT",
+    "role": "upstream license at published VCS revision",
+    "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+    "packages": [
+      "accesskit:0.24.1"
+    ],
+    "source": "https://raw.githubusercontent.com/AccessKit/accesskit/a55d3e1a18bb9ef0e4bccc9083fb13c3e0ad8969/LICENSE.chromium",
+    "role": "upstream license at published VCS revision",
+    "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+  },
+  {
+    "packages": [
+      "accesskit_consumer:0.38.0",
+      "accesskit_windows:0.34.0"
+    ],
+    "source": "https://raw.githubusercontent.com/AccessKit/accesskit/c88605b96d04431f9c3c792464a0f2f253480e94/LICENSE-APACHE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+  },
+  {
+    "packages": [
+      "accesskit_consumer:0.38.0",
+      "accesskit_windows:0.34.0"
+    ],
+    "source": "https://raw.githubusercontent.com/AccessKit/accesskit/c88605b96d04431f9c3c792464a0f2f253480e94/LICENSE-MIT",
+    "role": "upstream license at published VCS revision",
+    "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+  },
+  {
+    "packages": [
+      "accesskit_consumer:0.38.0",
+      "accesskit_windows:0.34.0"
+    ],
+    "source": "https://raw.githubusercontent.com/AccessKit/accesskit/c88605b96d04431f9c3c792464a0f2f253480e94/LICENSE.chromium",
+    "role": "upstream license at published VCS revision",
+    "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308"
+  },
+  {
+    "packages": [
+      "taffy:0.13.0"
+    ],
+    "source": "https://raw.githubusercontent.com/DioxusLabs/taffy/45a56299d366ddb383e593a1f0372158d00e8530/LICENSE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "f97daf1a0124413dccf399a4e6626b4b74acd05282f80b6d64ac82225650b77a"
+  },
+  {
+    "packages": [
+      "clipboard-win:5.4.3"
+    ],
+    "source": "https://raw.githubusercontent.com/DoumanAsh/clipboard-win/ed27008ae5d1f10cfbb266de039f0fb35fd05a56/LICENSE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+  },
+  {
+    "packages": [
+      "profiling-procmacros:1.0.18",
+      "profiling:1.0.18"
+    ],
+    "source": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551"
+  },
+  {
+    "packages": [
+      "profiling-procmacros:1.0.18",
+      "profiling:1.0.18"
+    ],
+    "source": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT",
+    "role": "upstream license at published VCS revision",
+    "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333"
+  },
+  {
+    "packages": [
+      "zune-inflate:0.2.54"
+    ],
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/69502ce83fdfecdd0beefd677e2abb3781b29d98/LICENSE-ZLIB",
+    "role": "upstream license at published VCS revision",
+    "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352"
+  },
+  {
+    "packages": [
+      "zune-inflate:0.2.54"
+    ],
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/69502ce83fdfecdd0beefd677e2abb3781b29d98/LICENSE.md",
+    "role": "upstream license at published VCS revision",
+    "sha256": "e870d7fd7819a9f0453c62798cb52ae95d148a8c91dc2de1d983f997143c72de"
+  },
+  {
+    "packages": [
+      "zune-core:0.4.12"
+    ],
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/f8fbb123d5ed04441e8324a555bfcda0cb1bd28f/LICENSE-ZLIB",
+    "role": "upstream license at published VCS revision",
+    "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352"
+  },
+  {
+    "packages": [
+      "zune-core:0.4.12"
+    ],
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/f8fbb123d5ed04441e8324a555bfcda0cb1bd28f/LICENSE.md",
+    "role": "upstream license at published VCS revision",
+    "sha256": "c6dff146a9f31848ac296faa5a08a4253caf2c384c86f906dc99e7fc0a39cc8c"
+  },
+  {
+    "packages": [
+      "zune-jpeg:0.4.21"
+    ],
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/fa2c767a01d7d9373911d0bf63e0588553d67e0e/LICENSE-ZLIB",
+    "role": "upstream license at published VCS revision",
+    "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352"
+  },
+  {
+    "packages": [
+      "zune-jpeg:0.4.21"
+    ],
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/fa2c767a01d7d9373911d0bf63e0588553d67e0e/LICENSE.md",
+    "role": "upstream license at published VCS revision",
+    "sha256": "c6dff146a9f31848ac296faa5a08a4253caf2c384c86f906dc99e7fc0a39cc8c"
+  },
+  {
+    "packages": [
+      "gpui-kit-assets:0.8.0",
+      "gpui-kit:0.8.0"
+    ],
+    "source": "https://raw.githubusercontent.com/longbridge/gpui-kit/1676826d9d49b90f4d7b6808b69924f58796f6f1/LICENSE-APACHE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "d1b0449e5478c574ba4f686c2656df7fe77d66821a61f8b6ed3378a58ed9a811"
+  },
+  {
+    "packages": [
+      "rust-i18n-macro:4.2.4",
+      "rust-i18n-support:4.2.4"
+    ],
+    "source": "https://raw.githubusercontent.com/longbridge/rust-i18n/5f3ea5ba03395f2f2908e3587e01788cfdfd3555/LICENSE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "d6fde6c28ecbccfc7f6d97c0badbb14bbea2cc8f5e81a8c1537204bdfed9a6d5"
+  },
+  {
+    "packages": [
+      "lyon:1.0.19",
+      "lyon_path:1.0.19"
+    ],
+    "source": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-APACHE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+  },
+  {
+    "packages": [
+      "lyon:1.0.19",
+      "lyon_path:1.0.19"
+    ],
+    "source": "https://raw.githubusercontent.com/nical/lyon/56219c95c658d4f39de7b190d98e57d5773ba241/LICENSE-MIT",
+    "role": "upstream license at published VCS revision",
+    "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+  },
+  {
+    "packages": [
+      "lyon_algorithms:1.0.22",
+      "lyon_geom:1.0.20",
+      "lyon_tessellation:1.0.23"
+    ],
+    "source": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-APACHE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "216486f29671a4262efe32af6d84a75bef398127f8c5f369b5c8305983887a06"
+  },
+  {
+    "packages": [
+      "lyon_algorithms:1.0.22",
+      "lyon_geom:1.0.20",
+      "lyon_tessellation:1.0.23"
+    ],
+    "source": "https://raw.githubusercontent.com/nical/lyon/db98d26a1a90076a7a894262dcb51117eef643c8/LICENSE-MIT",
+    "role": "upstream license at published VCS revision",
+    "sha256": "80f275e90d799911ed3830a7f242a2ef5a4ade2092fe0aa07bfb2d2cf2f2b95e"
+  },
+  {
+    "packages": [
+      "svg_fmt:0.4.5"
+    ],
+    "source": "https://raw.githubusercontent.com/nical/rust_debug/93f414cd572b5c2781df93dbdc068ed13443d05a/LICENSE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "7e98bed7f100747aaae7d82ab94fbe6b76fd6b84b09a3aaa413bff8196d0fbb1"
+  },
+  {
+    "packages": [
+      "mac:0.1.1"
+    ],
+    "source": "https://raw.githubusercontent.com/spdx/license-list-data/v3.26.0/text/Apache-2.0.txt",
+    "role": "standard SPDX reference text; crate archive declares terms and has no standalone text",
+    "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+  },
+  {
+    "packages": [
+      "mac:0.1.1",
+      "seahash:4.1.0"
+    ],
+    "source": "https://raw.githubusercontent.com/spdx/license-list-data/v3.26.0/text/MIT.txt",
+    "role": "standard SPDX reference text; crate archive declares terms and has no standalone text",
+    "sha256": "6d7c9e9d7d12c8d3753bdb24417b84819ba4d6c2f025c37948113d86dc81eef9"
+  }
+]

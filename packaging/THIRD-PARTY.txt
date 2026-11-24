@@ -1,0 +1,17 @@
+DeskStream for Windows x64 includes a private GStreamer 1.28.9 runtime built by the
+GStreamer project. The program dynamically loads replaceable GStreamer libraries
+and plugins. Component versions and their original license texts are installed in
+gstreamer\share\versions.txt and gstreamer\share\licenses\.
+
+Official binary package, checksums and signatures:
+https://gstreamer.freedesktop.org/data/pkg/windows/1.28.9/msvc/
+GStreamer sources and packaging recipes for this build:
+https://gstreamer.freedesktop.org/src/
+https://gitlab.freedesktop.org/gstreamer/cerbero/-/tree/1.28.9
+
+The Microsoft Visual C++ x64 Redistributable included in the GStreamer installer
+is installed as a shared prerequisite when needed. Its Microsoft license applies.
+Virtual display drivers are distributed by their respective publishers.
+
+The Rust dependency catalog is in THIRD-PARTY-RUST.txt. The accompanying
+THIRD-PARTY-RUST.zip contains upstream license texts and notices.

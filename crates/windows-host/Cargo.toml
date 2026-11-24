@@ -1,0 +1,31 @@
+[package]
+name = "desk-windows"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "desk-service"
+path = "src/bin/service.rs"
+
+[target.'cfg(windows)'.dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+uuid = { version = "1", features = ["v4"] }
+windows-service = "0.8"
+clipboard-win = "5"
+base64 = "0.22"
+zeroize = "1"
+reqwest = { version = "0.12", default-features = false, features = ["blocking","json","rustls-tls-native-roots"] }
+url = "2"
+windows-sys = { version = "0.61", features = [
+    "Win32_Devices_Display", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Properties", "Win32_Foundation", "Win32_Graphics_Gdi",
+    "Win32_Security", "Win32_Security_Authorization", "Win32_System_Environment",
+    "Win32_System_RemoteDesktop", "Win32_System_Shutdown", "Win32_System_StationsAndDesktops",
+    "Win32_System_Diagnostics_Debug","Win32_System_SystemInformation","Win32_System_Com","Win32_System_SystemServices","Win32_Storage_FileSystem","Win32_UI_Shell","Win32_System_EventLog", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging",
+] }
+
+
+
+

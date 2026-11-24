@@ -1,0 +1,31 @@
+{
+  "media": {
+    "width": 1920,
+    "height": 1080,
+    "frames": 83,
+    "audio_buffers": 139,
+    "path": "lan"
+  },
+  "fresh_decoder_after_screen_switch": true,
+  "clipboard_directions": 2,
+  "files": [
+    {
+      "bytes": 442541,
+      "sha256": "0a72e713a14bf94f94e8a5deed4941d040386608c41b73150ab6859a79d5d156"
+    },
+    {
+      "bytes": 479405,
+      "sha256": "6058736449c4df6ea9726a702dd8a8ad3b2cd98ba15cb833386d7ae55f54780d"
+    }
+  ],
+  "automatic_reconnect_seconds": 5.39,
+  "retried_file": {
+    "bytes": 6291487,
+    "sha256": "744282c3b3468d9cda81a7590a2b7f39486780dc1b1c202eff29fc9ae867da6b"
+  },
+  "manual_cancel": true,
+  "rejected_while_disabled": true,
+  "explicit_disconnect": true,
+  "revoked_during_transfer": true,
+  "revoked_connection_denied": true
+}

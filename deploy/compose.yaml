@@ -1,0 +1,46 @@
+name: deskstream
+services:
+  signal:
+    build:
+      context: ..
+      dockerfile: deploy/signal.Dockerfile
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    env_file: ./config/signal.env
+    volumes:
+      - signal_data:/data
+      - ./config/turn.secret:/run/desk/turn.secret:ro
+    expose: ["8787"]
+
+  https:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    depends_on: [signal]
+    env_file: ./config/caddy.env
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  turn:
+    image: coturn/coturn:4.19.2-r0
+    restart: unless-stopped
+    network_mode: host
+    command: ["-c","/etc/coturn/desk.conf"]
+    volumes:
+      - ./config/turnserver.conf:/etc/coturn/desk.conf:ro
+    tmpfs:
+      - /var/lib/coturn
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  signal_data:
+  caddy_data:
+  caddy_config:

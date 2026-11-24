@@ -1,0 +1,7 @@
+/target/
+/dist/
+/.local/
+/.tools/
+/.local-*.log
+__pycache__/
+*.user

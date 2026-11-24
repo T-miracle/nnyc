@@ -1,0 +1,154 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+#[cfg(windows)]
+mod boot_status;
+#[cfg(windows)]
+mod keyboard;
+#[cfg(windows)]
+mod network;
+#[cfg(windows)]
+mod profile;
+#[cfg(windows)]
+mod runtime;
+#[cfg(windows)]
+mod session;
+#[cfg(windows)]
+mod surface;
+#[cfg(windows)]
+mod ui;
+#[cfg(windows)]
+mod worker;
+
+#[cfg(windows)]
+#[derive(clap::Parser)]
+#[command(
+    name = "desk-client",
+    version,
+    about = "DeskStream Windows remote desktop"
+)]
+struct Args {
+    #[arg(long)]
+    profile: Option<std::path::PathBuf>,
+    #[arg(long)]
+    background_host: bool,
+    #[arg(long)]
+    service_stop_event: Option<String>,
+    /// Run the same session engine over local stdin/stdout for integration testing.
+    #[arg(long)]
+    console: bool,
+    /// Loopback-only diagnostics: isolates input, clipboard and lock effects from the physical session.
+    #[arg(long, requires = "profile")]
+    lab: bool,
+}
+#[cfg(windows)]
+fn run() -> anyhow::Result<()> {
+    use anyhow::ensure;
+    use clap::Parser;
+    use std::{
+        io::BufRead,
+        sync::{Arc, Mutex},
+    };
+    let args = Args::parse();
+    let dir = args.profile.unwrap_or_else(profile::default_dir);
+    std::fs::create_dir_all(&dir)?;
+    let lock = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(dir.join("running.lock"))?;
+    match lock.try_lock() {
+        Ok(()) => {}
+        Err(std::fs::TryLockError::WouldBlock) if !args.console => {
+            if !args.background_host {
+                std::fs::write(dir.join("activate-window"), [])?;
+            }
+            return Ok(());
+        }
+        Err(e) => return Err(anyhow::anyhow!("无法独占设备配置：{e}")),
+    }
+    let settings = profile::Settings::load(&dir)?;
+    if args.background_host && (!settings.allow || settings.token.is_empty()) {
+        return Ok(());
+    }
+    if args.lab {
+        ensure!(
+            url::Url::parse(&settings.server)?
+                .host()
+                .is_some_and(|host| match host {
+                    url::Host::Ipv4(ip) => ip.is_loopback(),
+                    url::Host::Ipv6(ip) => ip.is_loopback(),
+                    url::Host::Domain(d) => d == "localhost",
+                }),
+            "单机测试配置仅允许回环账号服务"
+        );
+    }
+    let view = Arc::new(Mutex::new(runtime::View::default()));
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+    let state = view.clone();
+    let cfg = settings.clone();
+    let thread = std::thread::spawn(move || -> anyhow::Result<()> {
+        let rt = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()?;
+        let engine = runtime::Engine::new(dir, cfg, state, args.lab, args.service_stop_event)?;
+        rt.block_on(engine.run(rx));
+        Ok(())
+    });
+    if args.console {
+        println!("{}", serde_json::json!({"type":"ready"}));
+        for line in std::io::stdin().lock().lines() {
+            let line = line?;
+            if line.len() > 256 * 1024 {
+                break;
+            }
+            let value: serde_json::Value = match serde_json::from_str(&line) {
+                Ok(v) => v,
+                Err(e) => {
+                    println!(
+                        "{}",
+                        serde_json::json!({"type":"error","message":e.to_string()})
+                    );
+                    continue;
+                }
+            };
+            if value["cmd"] == "inspect" {
+                println!(
+                    "{}",
+                    serde_json::json!({"type":"view","view":&*view.lock().unwrap()})
+                );
+                continue;
+            }
+            match serde_json::from_value::<runtime::Command>(value) {
+                Ok(cmd) => {
+                    let quit = matches!(cmd, runtime::Command::Quit);
+                    if tx.send(cmd).is_err() || quit {
+                        break;
+                    }
+                }
+                Err(e) => println!(
+                    "{}",
+                    serde_json::json!({"type":"error","message":e.to_string()})
+                ),
+            }
+        }
+    } else {
+        ui::run(settings, view, tx.clone());
+    }
+    let _ = tx.send(runtime::Command::Quit);
+    thread
+        .join()
+        .map_err(|_| anyhow::anyhow!("会话线程异常退出"))??;
+    Ok(())
+}
+#[cfg(windows)]
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("DeskStream: {e:#}");
+        std::process::exit(1);
+    }
+}
+#[cfg(not(windows))]
+fn main() {
+    eprintln!("desk-client requires Windows 10/11.");
+}

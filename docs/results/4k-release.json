@@ -1,0 +1,51 @@
+{
+  "data_both_ways": true,
+  "mute_verified": false,
+  "capture": false,
+  "preview": true,
+  "distinct_marker_serials": 0,
+  "sample_seconds": 600.375,
+  "mean_rendered_fps": 59.999167187174685,
+  "geometry": {
+    "type": "geometry",
+    "source_width": 3840,
+    "source_height": 2160,
+    "width": 3840,
+    "height": 2160
+  },
+  "stats": {
+    "viewer": {
+      "type": "stats",
+      "path": "lan",
+      "rtt_ms": 0.7036,
+      "frames": 36106,
+      "decoded_frames": 36106,
+      "audio_buffers": 60178,
+      "non_silent_audio_buffers": 0,
+      "fps": 60.78667524190605,
+      "kbps": 39029.1510971397,
+      "width": 3840,
+      "height": 2160,
+      "packets_received": 2696598,
+      "packets_lost": 0
+    },
+    "host": {
+      "type": "stats",
+      "path": "lan",
+      "rtt_ms": 0.4730224609375,
+      "frames": 0,
+      "decoded_frames": 0,
+      "audio_buffers": 0,
+      "non_silent_audio_buffers": 0,
+      "fps": 0.0,
+      "kbps": 26082.067365478357,
+      "width": 3840,
+      "height": 2160,
+      "packets_received": 0,
+      "packets_lost": 0,
+      "source_width": 3840,
+      "source_height": 2160,
+      "profile": "high"
+    }
+  }
+}
