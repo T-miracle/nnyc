@@ -1,0 +1,57 @@
+{
+  "media": {
+    "width": 1280,
+    "height": 720,
+    "frames": 8,
+    "audio_buffers": 115,
+    "path": "relay"
+  },
+  "fresh_decoder_after_screen_switch": true,
+  "clipboard_directions": 2,
+  "input_during_transfer": {
+    "endpoints": "viewer console command to host isolated input handler, including polling",
+    "samples_ms": [
+      11.13,
+      11.27,
+      11.02,
+      11.04,
+      11.03,
+      11.12,
+      11.24,
+      11.15,
+      11.07,
+      11.88,
+      11.47,
+      12.25,
+      12.27,
+      12.21,
+      12.87,
+      13.04,
+      11.49,
+      11.25,
+      11.35,
+      11.54
+    ],
+    "p95_ms": 12.87
+  },
+  "files": [
+    {
+      "bytes": 442541,
+      "sha256": "db3216639589d3f10d3e4dab1649955ec4d0dd9d12e413754a4507aeff4c2fc4"
+    },
+    {
+      "bytes": 479405,
+      "sha256": "e985343ec0f916995ba4ff8f767f097d8d5cb4d8d0fd9779af3a7f113fa5f7d9"
+    }
+  ],
+  "automatic_reconnect_seconds": 7.06,
+  "retried_file": {
+    "bytes": 589855,
+    "sha256": "fdbc1c09d3de02a9a4465d69530bafaba444fcbcf4af2c873b4b4a9f2fcb2a92"
+  },
+  "manual_cancel": true,
+  "rejected_while_disabled": true,
+  "explicit_disconnect": true,
+  "revoked_during_transfer": true,
+  "revoked_connection_denied": true
+}

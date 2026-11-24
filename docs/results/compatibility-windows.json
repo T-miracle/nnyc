@@ -1,0 +1,396 @@
+{
+  "version": "0.1.1",
+  "release_sha256": "c23f0912a4ef4fe2abd48f36723103c175827466b07a338f99b8dfb53b0ae5a2",
+  "optical_debug_sha256": "17592a3918b508b11e31b9ab2cbe2dab8e8154c438f6d5cbe11f81467d9ffa73",
+  "local_date": "2026-11-25",
+  "setup": "One Windows machine, two native worker processes, one physical 3840x2160 capture output. Local WebRTC. No remote input was injected.",
+  "cases": {
+    "software": {
+      "args": "--capture --software --preview --profile balanced --switch-profile high --reselect-monitor --seconds 5",
+      "result": {
+        "data_both_ways": true,
+        "mute_verified": false,
+        "capture": true,
+        "preview": true,
+        "distinct_marker_serials": 0,
+        "sample_seconds": 5.046999999991385,
+        "mean_rendered_fps": 20.21002575791046,
+        "geometry": {
+          "height": 720,
+          "source_height": 2160,
+          "source_width": 3840,
+          "type": "geometry",
+          "width": 1280
+        },
+        "stats": {
+          "viewer": {
+            "audio_buffers": 701,
+            "compatibility": true,
+            "decoded_frames": 127,
+            "decoder": "avdec_h264",
+            "decoder_caps": "video/x-raw, format=(string)I420, width=(int)1280, height=(int)720, interlace-mode=(string)progressive, pixel-aspect-ratio=(fraction)1/1, chroma-site=(string)mpeg2, colorimetry=(string)bt709, framerate=(fraction)30/1",
+            "fps": 19.78048409965566,
+            "frames": 127,
+            "height": 720,
+            "kbps": 2045.5077729390316,
+            "non_silent_audio_buffers": 0,
+            "packets_lost": 0,
+            "packets_received": 2240,
+            "path": "lan",
+            "rtt_ms": 0.616,
+            "type": "stats",
+            "width": 1280
+          },
+          "host": {
+            "audio_buffers": 0,
+            "capture_caps": "video/x-raw, format=(string)BGR, width=(int)3840, height=(int)2160, framerate=(fraction)30/1, pixel-aspect-ratio=(fraction)1/1",
+            "capture_fps": 30.0,
+            "capture_source": "gdiscreencapsrc",
+            "compatibility": true,
+            "decoded_frames": 0,
+            "encoder": "x264enc",
+            "encoder_caps": "video/x-h264, codec_data=(buffer)0142c01fffe1001c6742c01fda014016ec05a808080a000003000200000300791e30654001000468ce3c80, stream-format=(string)avc, alignment=(string)au, level=(string)3.1, profile=(string)constrained-baseline, width=(int)1280, height=(int)720, pixel-aspect-ratio=(fraction)1/1, framerate=(fraction)30/1, interlace-mode=(string)progressive, colorimetry=(string)bt709, chroma-site=(string)mpeg2",
+            "fps": 0.0,
+            "frames": 0,
+            "height": 720,
+            "kbps": 1991.2898760209412,
+            "non_silent_audio_buffers": 0,
+            "packets_lost": 0,
+            "packets_received": 0,
+            "path": "lan",
+            "profile": "low",
+            "rtt_ms": 0.457763671875,
+            "source_height": 2160,
+            "source_width": 3840,
+            "type": "stats",
+            "width": 1280
+          }
+        }
+      }
+    },
+    "hardware": {
+      "args": "--capture --preview --profile high --switch-profile balanced --seconds 4",
+      "result": {
+        "data_both_ways": true,
+        "mute_verified": false,
+        "capture": true,
+        "preview": true,
+        "distinct_marker_serials": 0,
+        "sample_seconds": 4.030999999988126,
+        "mean_rendered_fps": 65.24435623933881,
+        "geometry": {
+          "height": 1080,
+          "source_height": 2160,
+          "source_width": 3840,
+          "type": "geometry",
+          "width": 1920
+        },
+        "stats": {
+          "viewer": {
+            "audio_buffers": 579,
+            "compatibility": false,
+            "decoded_frames": 332,
+            "decoder": "d3d11h264dec",
+            "decoder_caps": "video/x-raw(memory:D3D11Memory), format=(string)NV12, width=(int)1920, height=(int)1080, interlace-mode=(string)progressive, multiview-mode=(string)mono, multiview-flags=(GstVideoMultiviewFlagsSet)0:ffffffff:/right-view-first/left-flipped/left-flopped/right-flipped/right-flopped/half-aspect/mixed-mono, pixel-aspect-ratio=(fraction)1/1, colorimetry=(string)2:3:7:1, framerate=(fraction)60/1",
+            "fps": 65.40331249940542,
+            "frames": 332,
+            "height": 1080,
+            "kbps": 10099.76978034,
+            "non_silent_audio_buffers": 0,
+            "packets_lost": 0,
+            "packets_received": 6888,
+            "path": "lan",
+            "rtt_ms": 0.5193,
+            "type": "stats",
+            "width": 1920
+          },
+          "host": {
+            "audio_buffers": 0,
+            "capture_caps": "video/x-raw(memory:D3D11Memory), format=(string)BGRA, width=(int)3840, height=(int)2160, framerate=(fraction)60/1, pixel-aspect-ratio=(fraction)1/1, colorimetry=(string)sRGB",
+            "capture_fps": 60.0,
+            "capture_source": "d3d11screencapturesrc",
+            "compatibility": false,
+            "decoded_frames": 0,
+            "encoder": "nvd3d11h264enc",
+            "encoder_caps": "video/x-h264, alignment=(string)au, profile=(string)constrained-baseline, stream-format=(string)avc, codec_data=(buffer)0142c02affe100196742c02a95900780227e5c05a808680a000007d00003a9810801000468cb8f20, width=(int)1920, height=(int)1080, pixel-aspect-ratio=(fraction)1/1, framerate=(fraction)60/1, interlace-mode=(string)progressive, colorimetry=(string)2:3:7:1, chroma-site=(string)mpeg2",
+            "fps": 0.0,
+            "frames": 0,
+            "height": 1080,
+            "kbps": 7202.737939767073,
+            "non_silent_audio_buffers": 0,
+            "packets_lost": 0,
+            "packets_received": 0,
+            "path": "lan",
+            "profile": "balanced",
+            "rtt_ms": 0.0,
+            "source_height": 2160,
+            "source_width": 3840,
+            "type": "stats",
+            "width": 1920
+          }
+        }
+      }
+    },
+    "automatic": {
+      "args": "--capture --profile high --expect-auto-software --seconds 3",
+      "environment": "Private plugin directory and registry excluded D3D11, NVCodec, Media Foundation, QSV and AMF. Host and viewer both selected software automatically. Headless viewer.",
+      "result": {
+        "data_both_ways": true,
+        "mute_verified": false,
+        "capture": true,
+        "preview": false,
+        "distinct_marker_serials": 0,
+        "sample_seconds": 3.0310000000172295,
+        "mean_rendered_fps": 21.774991751773285,
+        "geometry": {
+          "height": 720,
+          "source_height": 2160,
+          "source_width": 3840,
+          "type": "geometry",
+          "width": 1280
+        },
+        "stats": {
+          "viewer": {
+            "audio_buffers": 497,
+            "compatibility": true,
+            "decoded_frames": 86,
+            "decoder": "avdec_h264",
+            "decoder_caps": "video/x-raw, format=(string)I420, width=(int)1280, height=(int)720, interlace-mode=(string)progressive, pixel-aspect-ratio=(fraction)1/1, chroma-site=(string)mpeg2, colorimetry=(string)bt709, framerate=(fraction)30/1",
+            "fps": 21.830191671067436,
+            "frames": 86,
+            "height": 720,
+            "kbps": 1159.8023613519874,
+            "non_silent_audio_buffers": 0,
+            "packets_lost": 0,
+            "packets_received": 1503,
+            "path": "lan",
+            "rtt_ms": 0.6314,
+            "type": "stats",
+            "width": 1280
+          },
+          "host": {
+            "audio_buffers": 0,
+            "capture_caps": "video/x-raw, format=(string)BGR, width=(int)3840, height=(int)2160, framerate=(fraction)30/1, pixel-aspect-ratio=(fraction)1/1",
+            "capture_fps": 30.0,
+            "capture_source": "gdiscreencapsrc",
+            "compatibility": true,
+            "decoded_frames": 0,
+            "encoder": "x264enc",
+            "encoder_caps": "video/x-h264, codec_data=(buffer)0142c01fffe1001c6742c01fda014016ec05a808080a000003000200000300791e30654001000468ce3c80, stream-format=(string)avc, alignment=(string)au, level=(string)3.1, profile=(string)constrained-baseline, width=(int)1280, height=(int)720, pixel-aspect-ratio=(fraction)1/1, framerate=(fraction)30/1, interlace-mode=(string)progressive, colorimetry=(string)bt709, chroma-site=(string)mpeg2",
+            "fps": 0.0,
+            "frames": 0,
+            "height": 720,
+            "kbps": 1988.1188103069944,
+            "non_silent_audio_buffers": 0,
+            "packets_lost": 0,
+            "packets_received": 0,
+            "path": "lan",
+            "profile": "low",
+            "rtt_ms": 0.0,
+            "source_height": 2160,
+            "source_width": 3840,
+            "type": "stats",
+            "width": 1280
+          }
+        }
+      }
+    },
+    "optical": {
+      "args": "--capture --software --profile high --fixture-log <paint.jsonl> --optical-log <decoded.jsonl> --seconds 5",
+      "feature": "optical-check",
+      "observation": "Headless decoder read the 48 marker cell centers from decoded pixels. Each accepted serial appears in the physical Windows fixture paint log no later than its receive time.",
+      "result": {
+        "data_both_ways": true,
+        "mute_verified": false,
+        "capture": true,
+        "preview": false,
+        "distinct_marker_serials": 26,
+        "sample_seconds": 5.046999999991385,
+        "mean_rendered_fps": 21.200713295062936,
+        "geometry": {
+          "height": 720,
+          "source_height": 2160,
+          "source_width": 3840,
+          "type": "geometry",
+          "width": 1280
+        },
+        "stats": {
+          "viewer": {
+            "audio_buffers": 699,
+            "compatibility": true,
+            "decoded_frames": 128,
+            "decoder": "avdec_h264",
+            "decoder_caps": "video/x-raw, format=(string)I420, width=(int)1280, height=(int)720, interlace-mode=(string)progressive, pixel-aspect-ratio=(fraction)1/1, chroma-site=(string)mpeg2, colorimetry=(string)bt709, framerate=(fraction)30/1",
+            "fps": 21.980415449834197,
+            "frames": 128,
+            "height": 720,
+            "kbps": 2223.970442335879,
+            "non_silent_audio_buffers": 0,
+            "packets_lost": 0,
+            "packets_received": 2273,
+            "path": "lan",
+            "rtt_ms": 0.6244,
+            "type": "stats",
+            "width": 1280
+          },
+          "host": {
+            "audio_buffers": 0,
+            "capture_caps": "video/x-raw, format=(string)BGR, width=(int)3840, height=(int)2160, framerate=(fraction)30/1, pixel-aspect-ratio=(fraction)1/1",
+            "capture_fps": 30.0,
+            "capture_source": "gdiscreencapsrc",
+            "compatibility": true,
+            "decoded_frames": 0,
+            "encoder": "x264enc",
+            "encoder_caps": "video/x-h264, codec_data=(buffer)0142c01fffe1001c6742c01fda014016ec05a808080a000003000200000300791e30654001000468ce3c80, stream-format=(string)avc, alignment=(string)au, level=(string)3.1, profile=(string)constrained-baseline, width=(int)1280, height=(int)720, pixel-aspect-ratio=(fraction)1/1, framerate=(fraction)30/1, interlace-mode=(string)progressive, colorimetry=(string)bt709, chroma-site=(string)mpeg2",
+            "fps": 0.0,
+            "frames": 0,
+            "height": 720,
+            "kbps": 1871.9706325399345,
+            "non_silent_audio_buffers": 0,
+            "packets_lost": 0,
+            "packets_received": 0,
+            "path": "lan",
+            "profile": "low",
+            "rtt_ms": 0.7476806640625,
+            "source_height": 2160,
+            "source_width": 3840,
+            "type": "stats",
+            "width": 1280
+          }
+        }
+      },
+      "matching_events": [
+        {
+          "serial": 1,
+          "painted_unix_ms": 1795563736326,
+          "decoded_unix_ms": 1795563737409
+        },
+        {
+          "serial": 5,
+          "painted_unix_ms": 1795563737321,
+          "decoded_unix_ms": 1795563737411
+        },
+        {
+          "serial": 6,
+          "painted_unix_ms": 1795563737569,
+          "decoded_unix_ms": 1795563737613
+        },
+        {
+          "serial": 7,
+          "painted_unix_ms": 1795563737820,
+          "decoded_unix_ms": 1795563737908
+        },
+        {
+          "serial": 8,
+          "painted_unix_ms": 1795563738065,
+          "decoded_unix_ms": 1795563738107
+        },
+        {
+          "serial": 9,
+          "painted_unix_ms": 1795563738314,
+          "decoded_unix_ms": 1795563738355
+        },
+        {
+          "serial": 10,
+          "painted_unix_ms": 1795563738564,
+          "decoded_unix_ms": 1795563738651
+        },
+        {
+          "serial": 11,
+          "painted_unix_ms": 1795563738813,
+          "decoded_unix_ms": 1795563738904
+        },
+        {
+          "serial": 12,
+          "painted_unix_ms": 1795563739063,
+          "decoded_unix_ms": 1795563739111
+        },
+        {
+          "serial": 13,
+          "painted_unix_ms": 1795563739313,
+          "decoded_unix_ms": 1795563739359
+        },
+        {
+          "serial": 14,
+          "painted_unix_ms": 1795563739562,
+          "decoded_unix_ms": 1795563739606
+        },
+        {
+          "serial": 15,
+          "painted_unix_ms": 1795563739827,
+          "decoded_unix_ms": 1795563739914
+        },
+        {
+          "serial": 16,
+          "painted_unix_ms": 1795563740076,
+          "decoded_unix_ms": 1795563740159
+        },
+        {
+          "serial": 17,
+          "painted_unix_ms": 1795563740324,
+          "decoded_unix_ms": 1795563740389
+        },
+        {
+          "serial": 18,
+          "painted_unix_ms": 1795563740574,
+          "decoded_unix_ms": 1795563740630
+        },
+        {
+          "serial": 19,
+          "painted_unix_ms": 1795563740822,
+          "decoded_unix_ms": 1795563740885
+        },
+        {
+          "serial": 20,
+          "painted_unix_ms": 1795563741070,
+          "decoded_unix_ms": 1795563741134
+        },
+        {
+          "serial": 21,
+          "painted_unix_ms": 1795563741320,
+          "decoded_unix_ms": 1795563741357
+        },
+        {
+          "serial": 22,
+          "painted_unix_ms": 1795563741578,
+          "decoded_unix_ms": 1795563741647
+        },
+        {
+          "serial": 23,
+          "painted_unix_ms": 1795563741817,
+          "decoded_unix_ms": 1795563741880
+        },
+        {
+          "serial": 24,
+          "painted_unix_ms": 1795563742082,
+          "decoded_unix_ms": 1795563742153
+        },
+        {
+          "serial": 25,
+          "painted_unix_ms": 1795563742329,
+          "decoded_unix_ms": 1795563742394
+        },
+        {
+          "serial": 26,
+          "painted_unix_ms": 1795563742579,
+          "decoded_unix_ms": 1795563742618
+        },
+        {
+          "serial": 27,
+          "painted_unix_ms": 1795563742835,
+          "decoded_unix_ms": 1795563742897
+        },
+        {
+          "serial": 28,
+          "painted_unix_ms": 1795563743080,
+          "decoded_unix_ms": 1795563743126
+        },
+        {
+          "serial": 29,
+          "painted_unix_ms": 1795563743328,
+          "decoded_unix_ms": 1795563743373
+        }
+      ]
+    }
+  }
+}

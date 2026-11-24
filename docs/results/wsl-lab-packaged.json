@@ -1,0 +1,77 @@
+{
+  "https": true,
+  "requested_path": "relay",
+  "wss_approved_devices": 2,
+  "wss_negotiation": {
+    "offer": 1,
+    "answer": 1,
+    "host_candidate": 2,
+    "viewer_candidate": 2
+  },
+  "separate_turn_usernames": true,
+  "tcp_destination": "WSL NAT address override",
+  "source": "Windows test generators",
+  "private_runtime": true,
+  "media_sha256": "61c7640964301d189a643740ed7e9db5d1ed19e7b7e0fbfff8bca228f4f73bb2",
+  "media": {
+    "data_both_ways": true,
+    "mute_verified": true,
+    "capture": false,
+    "preview": false,
+    "distinct_marker_serials": 0,
+    "sample_seconds": 3.0160000000032596,
+    "mean_rendered_fps": 23.541114058329995,
+    "geometry": {
+      "type": "geometry",
+      "source_width": 3840,
+      "source_height": 2160,
+      "width": 1280,
+      "height": 720
+    },
+    "stats": {
+      "viewer": {
+        "type": "stats",
+        "path": "relay",
+        "rtt_ms": 1.0510000000000002,
+        "frames": 72,
+        "decoded_frames": 72,
+        "audio_buffers": 357,
+        "non_silent_audio_buffers": 149,
+        "fps": 30.790694098725098,
+        "kbps": 3398.895329220558,
+        "width": 1280,
+        "height": 720,
+        "packets_received": 1797,
+        "packets_lost": 80,
+        "decoder": "d3d11h264dec",
+        "compatibility": false,
+        "decoder_caps": "video/x-raw(memory:D3D11Memory), format=(string)NV12, width=(int)1280, height=(int)720, interlace-mode=(string)progressive, multiview-mode=(string)mono, multiview-flags=(GstVideoMultiviewFlagsSet)0:ffffffff:/right-view-first/left-flipped/left-flopped/right-flipped/right-flopped/half-aspect/mixed-mono, pixel-aspect-ratio=(fraction)1/1, colorimetry=(string)bt709, framerate=(fraction)30/1"
+      },
+      "host": {
+        "type": "stats",
+        "path": "relay",
+        "rtt_ms": 0.7489,
+        "frames": 0,
+        "decoded_frames": 0,
+        "audio_buffers": 0,
+        "non_silent_audio_buffers": 0,
+        "fps": 0.0,
+        "kbps": 2887.922312484128,
+        "width": 1280,
+        "height": 720,
+        "packets_received": 0,
+        "packets_lost": 0,
+        "source_width": 3840,
+        "source_height": 2160,
+        "profile": "low",
+        "capture_source": "d3d11testsrc",
+        "encoder": "nvd3d11h264enc",
+        "compatibility": false,
+        "capture_fps": 30.0,
+        "capture_caps": "video/x-raw(memory:D3D11Memory), format=(string)RGBA64_LE, width=(int)3840, height=(int)2160, framerate=(fraction)30/1, pixel-aspect-ratio=(fraction)1/2147483647",
+        "encoder_caps": "video/x-h264, alignment=(string)au, profile=(string)constrained-baseline, stream-format=(string)avc, codec_data=(buffer)0142c01fffe100186742c01f959005005bb016a020202800001f40000753042001000468cb8f20, width=(int)1280, height=(int)720, pixel-aspect-ratio=(fraction)1/1, framerate=(fraction)30/1, interlace-mode=(string)progressive, colorimetry=(string)bt709, chroma-site=(string)mpeg2"
+      }
+    }
+  },
+  "test_devices_removed": true
+}

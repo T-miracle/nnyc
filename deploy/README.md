@@ -2,9 +2,9 @@
 
 单台 Linux 主机运行 Caddy、一个 desk-signal 实例和 coturn。Caddy 提供 HTTPS 和 WebSocket，SQLite 保存账户、设备及凭据摘要。活动会话和一次性票据保存在信令进程中，重启后客户端重新连接并获取授权。
 
-发行归档 `deskstream-server-0.1.0-linux-x86_64.tar.gz` 包含已编译的 Linux x86_64 程序和部署文件。先在下载目录运行 `sha256sum -c deskstream-server-0.1.0-linux-x86_64.tar.gz.sha256`，解包后进入顶层目录再执行下文命令。发行包的 Docker 构建直接复制 `bin/desk-signal` 到 Ubuntu 24.04 运行镜像；从源码仓库部署时同一套 Compose 会调用 Rust 编译阶段。两种方式都需将构建上下文设为顶层目录。
+发行归档 `deskstream-server-0.1.1-linux-x86_64.tar.gz` 包含已编译的 Linux x86_64 程序和部署文件。先在下载目录运行 `sha256sum -c deskstream-server-0.1.1-linux-x86_64.tar.gz.sha256`，解包后进入顶层目录再执行下文命令。发行包的 Docker 构建直接复制 `bin/desk-signal` 到 Ubuntu 24.04 运行镜像；从源码仓库部署时同一套 Compose 会调用 Rust 编译阶段。两种方式都需将构建上下文设为顶层目录。
 
-发行目录的自检可用 Python 3.12 执行 `python3 deploy/verify_linux.py ../deskstream-server-0.1.0-linux-x86_64.tar.gz`。自检仅使用临时目录和回环端口，覆盖真实账户、绑定、在线快照及恢复。开发者可在 Linux 构建机运行 `cargo build --release --locked -p desk-signal`，再用 `python3 deploy/package_linux.py --binary target/release/desk-signal` 重建归档。
+发行目录的自检可用 Python 3.12 执行 `python3 deploy/verify_linux.py ../deskstream-server-0.1.1-linux-x86_64.tar.gz`。自检仅使用临时目录和回环端口，覆盖真实账户、绑定、在线快照及恢复。开发者可在 Linux 构建机运行 `cargo build --release --locked -p desk-signal`，再用 `python3 deploy/package_linux.py --binary target/release/desk-signal` 重建归档。
 
 发行目录中的 `THIRD-PARTY-RUST.txt` 列出 Rust 依赖及适用平台，`THIRD-PARTY-RUST.zip` 收录对应的上游许可和声明。
 

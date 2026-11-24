@@ -14,7 +14,7 @@
 .\packaging\build.ps1 -Release
 ```
 
-发行版生成 `dist\DeskStream-0.1.0-windows-x64.exe` 和同名 `.sha256`。去掉 `-Release` 会生成带 `-debug` 后缀的测试安装包。已有同配置的最终二进制时可传入 `-UseExistingBinaries -BinaryDir C:\build\release`。本地生成的应用安装包未签名。
+发行版生成 `dist\DeskStream-0.1.1-windows-x64.exe` 和同名 `.sha256`。去掉 `-Release` 会生成带 `-debug` 后缀的测试安装包。已有同配置的最终二进制时可传入 `-UseExistingBinaries -BinaryDir C:\build\release`。本地生成的应用安装包未签名。
 
 Windows 和 Linux 发行包均带有 `THIRD-PARTY-RUST.txt` 依赖索引及 `THIRD-PARTY-RUST.zip` 上游许可原文。开发机已缓存锁定版本的 crates 时，可运行 `python packaging/rust_licenses.py --offline --check` 复核这两个文件；修改依赖后运行 `python packaging/rust_licenses.py` 更新。
 
@@ -24,7 +24,7 @@ Windows 和 Linux 发行包均带有 `THIRD-PARTY-RUST.txt` 依赖索引及 `THI
 
 ```powershell
 cargo build --locked --release -p desk-signal
-.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.0-windows-x64.exe -BinaryDir .\target\release -Ui -Signal .\target\release\desk-signal.exe -Python python -Report .\target\package-session.json
+.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.1-windows-x64.exe -BinaryDir .\target\release -Ui -Signal .\target\release\desk-signal.exe -Python python -Report .\target\package-session.json
 ```
 
 应用的联调模式使用隔离的键盘、剪贴板和锁屏处理。真实服务安装、重启、物理锁屏和虚拟显示器切换需要在单独的 Windows 测试机验收。
@@ -34,15 +34,19 @@ cargo build --locked --release -p desk-signal
 在专用于测试的 Windows 10 1809 或更新版本的 x64 虚拟机中创建快照。将安装包、相邻的 `.exe.sha256` 和 `test-install-vm.ps1` 复制到虚拟机中的同一目录，在已登录的桌面中打开管理员 64 位 PowerShell。第一条命令只检查环境和哈希；第二条才会实际安装和卸载软件。
 
 ```powershell
-.\test-install-vm.ps1 -Installer .\DeskStream-0.1.0-windows-x64.exe
-.\test-install-vm.ps1 -Installer .\DeskStream-0.1.0-windows-x64.exe -RunInDisposableVm
+.\test-install-vm.ps1 -Installer .\DeskStream-0.1.1-windows-x64.exe
+.\test-install-vm.ps1 -Installer .\DeskStream-0.1.1-windows-x64.exe -RunInDisposableVm
 ```
 
 脚本先按默认选项安装，检查可执行文件、运行库、开始菜单和卸载项，确认客户端模式未注册服务，然后卸载。第二次安装勾选被控服务，验证 `DeskStreamHost` 的映像路径、自动启动、LocalSystem 账户和正在运行状态。随后用回环地址和合成设备通过安装目录内的 `desk-service --enroll-status` 写入开机状态配置；卸载后检查服务、配置、快捷方式、卸载项和应用目录内的所有 EXE 均已移除。日志和成功后的 `result.json` 位于输出的临时证据目录。可还原虚拟机快照移除共用的 VC++ 运行库等环境变更。
 
 本机构建机完成 PowerShell 语法检查和默认只读预检，识别为物理主机。完整安装周期待干净 Windows 虚拟机实测。
 
-## 本次发行验收
+## 0.1.1 发行验收
+
+Windows Release 安装包为 134,838,515 字节，SHA-256 为 `63f973662a080436256cd3340da9ce94823f19273e234861f2c2efac8f985d89`。解包验证比对了三个发布程序、许可文件和十个私有 GStreamer 元素。UI Automation 在解包客户端识别了登录控件。这份安装载荷的隔离双端传输、撤销和重连结果记录在 [0.1.1 安装载荷记录](../docs/results/package-session-0.1.1.json)。[双机验收进度](../docs/windows-vm-acceptance.md)
+
+## 0.1.0 发行验收
 
 2026-11-25 生成的 Windows Release 安装包为 134821573 字节，SHA-256 为 `f238cdd8dad9f7b73c0bbbe9003d6b451ecf98fe75822763fbe9b3ed521bdd60`。三个程序与最终 release 二进制逐个一致，内附两份 Rust 许可文件与发布输入的 SHA-256 一致。七个私有 GStreamer 元素均成功加载，防窥驱动检查在当前显示配置下返回 2。真实图形窗口标题为「DeskStream · 远程桌面」，Windows UI Automation 识别出五个登录控件。
 
