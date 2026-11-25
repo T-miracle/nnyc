@@ -76,7 +76,14 @@ $reports = Join-Path $env:LOCALAPPDATA 'DeskStream-Lab\reports'
 Copy-Item -LiteralPath (Join-Path $reports $receipt.measurement_report) -Destination (Join-Path $out 'guest-session.jsonl') -ErrorAction Stop
 ```
 
-需要安装明细时，将客机 `C:\Program Files\DeskStream-VM-Lab\evidence` 下的 `installed.json` 和 `installer-acceptance.json` 一并复制到测试盘的 `results`。关闭使用测试盘的窗口，在客机「磁盘管理」核对 **DSTREAMTEST** 所在的 1.5 GiB 数据盘并将该盘脱机。确认已脱机后，回到宿主管理员终端执行以下命令。宿主核对虚拟磁盘和分区标识，只读挂载，核验所收文件的 SHA-256。结果保存在 `$work.FullName\collected`。
+需要先判断升级运行到哪一步时，让测试盘留在客机内。在宿主管理员 Windows PowerShell 执行下列命令，并在本机凭据框输入客机的 Windows 管理员账号和密码。PowerShell Direct 通过 Hyper-V 读取安装版本、服务状态和客机能访问的诊断摘要，客机可保持锁屏。若测试数据卷启用了 BitLocker，这条路径仍使用客机自身可读的卷。
+
+```powershell
+$output = Join-Path $work.FullName ('guest-state-' + [guid]::NewGuid().ToString('N') + '.json')
+.\scripts\lab\Read-GuestRetestState.ps1 -VMId $vm.VMId -DiskReceipt (Join-Path $work.FullName 'test-disk.json') -OutputPath $output
+```
+
+需要安装明细时，将客机 `C:\Program Files\DeskStream-VM-Lab\evidence` 下的 `installed.json` 和 `installer-acceptance.json` 一并复制到测试盘的 `results`。使用宿主可正常读取的卷离线交付文件时，先关闭使用测试盘的窗口，在客机「磁盘管理」核对 **DSTREAMTEST** 所在的 1.5 GiB 数据盘并将该盘脱机。确认已脱机后，回到宿主管理员终端执行以下命令。宿主核对虚拟磁盘和分区标识，只读挂载，核验所收文件的 SHA-256。结果保存在 `$work.FullName\collected`。
 
 ```powershell
 .\scripts\lab\Guest-TestDisk.ps1 -Action Collect -VMId $vm.VMId -WorkDirectory $work.FullName -GuestDiskOffline
