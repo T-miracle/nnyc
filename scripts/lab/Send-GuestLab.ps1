@@ -19,10 +19,10 @@ $desktop = 'C:\Users\Public\Desktop\Start-GuestLab.cmd'
 $releaseName = 'DeskStream-0.1.1-windows-x64.exe'
 $releaseHash = '63F973662A080436256CD3340DA9CE94823F19273E234861F2C2EFAC8F985D89'
 $gateway = "192.168.$PrivateSubnet.1"
-$receiptFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ReceiptPath)
-if ([IO.Directory]::Exists($receiptFile)) { $receiptFile = Join-Path $receiptFile 'guest-stage-receipt.json' }
-$work = Split-Path -Parent $receiptFile
 $runId = [guid]::NewGuid().ToString('N')
+$receiptFile = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($ReceiptPath)
+if ([IO.Directory]::Exists($receiptFile)) { $receiptFile = Join-Path $receiptFile "guest-stage-$runId.json" }
+$work = Split-Path -Parent $receiptFile
 $receipt = [ordered]@{
     vm_name = $vmName; vm_id = $VMId.ToString(); status = 'running'; step = 'preflight'
     started_utc = [DateTime]::UtcNow.ToString('o'); finished_utc = $null; checkpoint_id = $null

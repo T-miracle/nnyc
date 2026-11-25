@@ -33,12 +33,30 @@ $relay = .\scripts\lab\Invoke-Relay.ps1 -Action Status | ConvertFrom-Json
 $publicCa = Join-Path ('\\wsl.localhost\Ubuntu' + ($relay.state -replace '/', '\')) 'tls\ca.crt'
 $run = New-Item -ItemType Directory -Path (Join-Path .local ('guest-desktop-' + [guid]::NewGuid()))
 $vm = Get-VM -Name 'DeskStream-Win11-Test'
-.\scripts\lab\Send-GuestLab.ps1 -VMId $vm.VMId -Installer .\dist\DeskStream-0.1.1-windows-x64.exe -CertificatePath $publicCa -CertificateSha256 $relay.ca_sha256 -ReceiptPath (Join-Path $run.FullName 'guest-stage-receipt.json')
+.\scripts\lab\Send-GuestLab.ps1 -VMId $vm.VMId -Installer .\dist\DeskStream-0.1.1-windows-x64.exe -CertificatePath $publicCa -CertificateSha256 $relay.ca_sha256 -ReceiptPath $run.FullName
 ```
 
 1. 在客机普通 Windows 桌面双击 **Start-GuestLab.cmd**，确认客机内安装所需的 UAC。首次运行时保持窗口打开，等待安装验证完成和 DeskStream 登录窗口出现。
 2. 在「账号服务」填写 `https://deskstream.test:18443`，用户名填 `vm-lab`，设备名可用 `Win11-Guest`。该实验账号的密码保存在宿主 WSL Ubuntu 的 `~/.local/share/deskstream-vm-lab/account.password`。
 3. 在客机登录后点「本机设置 → 允许本机被控」。在宿主的仅主控窗口点「我的设备 → 刷新 → 连接 Win11-Guest」。首轮保留两端的「优先 UDP 直连」。实际选路、帧率和后续中继测试的判定方式见[双端验收记录](../../docs/windows-vm-acceptance.md)。
+
+## 从数据光盘恢复投递
+
+如果 `Copy-VMFile` 返回 `0x800710DF`，先查看这次回执中的 `copies`。若数组为空，客机桌面还没有启动文件。此时可使用只读数据光盘。上面的发送脚本在复制前已经保存经过核对的网卡配置和公开 CA。
+
+在宿主有 Python 3.11+、pycdlib 1.14 的环境中构建镜像。沿用上文的工作目录、实验网段和 CA 指纹。在多次尝试的目录中选择对应的 `*.lab-config.json`。下例通过前缀查找同一次生成的配置和公有证书。
+
+```powershell
+$cfg = Get-ChildItem -LiteralPath $run.FullName -Filter '*.lab-config.json' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$ca = Join-Path $run.FullName ($cfg.Name -replace '\.lab-config\.json$','.ca.crt')
+$iso = Join-Path $run.FullName ('DeskStream-' + [guid]::NewGuid() + '.iso')
+$built = python scripts/lab/New-GuestLabDisc.py --config $cfg.FullName --certificate $ca --ca-sha256 $relay.ca_sha256 --output $iso | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0) { throw 'Failed to build the guest disc.' }
+$receipt = Join-Path $run.FullName ('dvd-mount-' + [guid]::NewGuid() + '.json')
+.\scripts\lab\Mount-GuestLabDisc.ps1 -VMId $vm.VMId -IsoPath $iso -Sha256 $built.sha256 -ReceiptPath $receipt
+```
+
+挂载回执为 `complete` 后，在**客机**文件资源管理器的「此电脑」中打开卷标为 **DESKSTREAM** 的 DVD，双击根目录的 **Start-GuestLab.cmd** 并确认客机 UAC。启动窗口显示复制校验、安装和验收进度。检查验收结果时使用客机的 `C:\Program Files\DeskStream-VM-Lab\evidence`。宿主的挂载回执只记录 DVD 接入状态。
 
 ## 使用 PowerShell Direct 暂存和安装
 
