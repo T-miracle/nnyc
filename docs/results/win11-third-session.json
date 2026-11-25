@@ -1,0 +1,38 @@
+{
+  "date_local": "2026-11-25",
+  "case": "installed Windows controller to TEST-NANA",
+  "controller_entry": "0.1.1 console, viewer-only, real display sink, relay-only",
+  "guest_gui_before": [
+    "Allow hosting enabled",
+    "Prefer UDP",
+    "Automatic codec"
+  ],
+  "guest_version": null,
+  "guest_version_verified": false,
+  "session": "8a0984d2-cbca-4e6c-97ca-92e2a2e6582a",
+  "first_observed_utc": "2026-11-25T04:05:47.0404190Z",
+  "last_observed_utc": "2026-11-25T04:06:01.5565840Z",
+  "console_polls": 30,
+  "polls_with_non_null_frame_counters": 20,
+  "selected_path": [
+    "unknown"
+  ],
+  "max_received_packets": 0.0,
+  "max_decoded_frames": 0.0,
+  "max_presented_frames": 0.0,
+  "any_open_channel": false,
+  "any_control_ready": false,
+  "any_fixture_file_submitted": false,
+  "guest_lock_screen_observed_after_session": true,
+  "turn_observation": {
+    "window_start": "2026-11-25T12:05:46.54+08:00",
+    "window_end": "2026-11-25T12:06:02.057+08:00",
+    "samples_including_bracketing": 19,
+    "first": "2026-11-25T12:05:45.971+08:00",
+    "last": "2026-11-25T12:06:03.971+08:00",
+    "max_sample_interval_seconds": 1,
+    "tcp_established_peak": 0.0,
+    "udp_relay_range_bound_peak": 0.0,
+    "udp_turnserver_peak": 0.0
+  }
+}
