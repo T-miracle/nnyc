@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeskStream 客机测试</title>
+<style>
+*{box-sizing:border-box}body{margin:16px auto;max-width:860px;padding:0 12px;background:#f4f8fa;color:#1e3441;font:17px/1.35 "Microsoft YaHei UI",Arial,sans-serif}
+h1{font-size:20px;margin:0}header,section{padding:12px 16px;margin:8px 0;background:white;border:1px solid #aac0cc;border-radius:8px}
+header{display:flex;justify-content:space-between;align-items:center}output#frame{font:700 44px Consolas,monospace;color:#155c62}
+#pad{border:2px dashed #417988;background:#edf8f8;min-height:92px;padding:10px;user-select:none;touch-action:none}
+#pad:focus{outline:3px solid #2563eb}button,textarea{font:inherit;padding:5px 10px}
+textarea{width:100%;height:74px}#last,#toneStatus{display:block;font:16px Consolas,"Microsoft YaHei UI",monospace;overflow-wrap:anywhere}
+section>p{margin:0 0 8px}#toneStatus{display:inline-block;margin-left:8px}
+</style>
+<header><h1>DeskStream 客机测试</h1><output id="frame" aria-label="画面编号">00000</output></header>
+<section><div id="pad" tabindex="0" role="group" aria-label="键鼠测试区域">在此区域单击、拖动、双击、滚动或按键。</div>
+<output id="last">等待输入</output></section>
+<section><label for="editor">中文多行剪贴板与虚拟键盘</label>
+<textarea id="editor" spellcheck="false" placeholder="在此粘贴或输入测试文本"></textarea></section>
+<section><button id="tone" type="button">播放 440 Hz 测试音（3 秒）</button>
+<output id="toneStatus"></output> <button id="save" type="button">导出本页事件</button></section>
+<script>
+"use strict";
+const frame = document.getElementById("frame");
+const pad = document.getElementById("pad");
+const last = document.getElementById("last");
+const editor = document.getElementById("editor");
+const toneStatus = document.getElementById("toneStatus");
+const events = [];
+const start = performance.now();
+const serial = () => Math.floor((performance.now() - start) / 250) % 100000;
+const note = (type, fields) => {
+  const row = Object.assign({time: new Date().toISOString(), serial: serial(), type: type}, fields);
+  events.push(row);
+  if (events.length > 1500) events.shift();
+  if (type !== "paint") last.textContent = row.serial + "  " + type + "  " + JSON.stringify(fields);
+};
+const paint = () => {
+  const value = serial();
+  if (Number(frame.textContent) !== value) {
+    frame.textContent = String(value).padStart(5, "0");
+    note("paint", {});
+  }
+};
+setInterval(paint, 100);
+const point = event => {
+  const box = pad.getBoundingClientRect();
+  return {x: Math.round(event.clientX - box.left), y: Math.round(event.clientY - box.top),
+          button: event.button, buttons: event.buttons};
+};
+pad.addEventListener("pointerdown", event => {
+  event.preventDefault(); pad.focus(); pad.setPointerCapture(event.pointerId); note(event.type, point(event));
+});
+for (const type of ["pointermove", "pointerup", "pointercancel", "dblclick"]) {
+  pad.addEventListener(type, event => {
+    if (type !== "pointermove" || event.buttons) note(type, point(event));
+  });
+}
+pad.addEventListener("contextmenu", event => event.preventDefault());
+pad.addEventListener("wheel", event => {
+  event.preventDefault(); note("wheel", {dx: event.deltaX, dy: event.deltaY, mode: event.deltaMode});
+}, {passive:false});
+for (const type of ["keydown", "keyup"]) {
+  pad.addEventListener(type, event => {
+    if (event.key !== "Tab") event.preventDefault();
+    note(type, {code:event.code, shift:event.shiftKey, ctrl:event.ctrlKey, alt:event.altKey});
+  });
+}
+pad.addEventListener("blur", () => note("blur", {}));
+editor.addEventListener("input", () => note("text", {length: editor.value.length, lines: editor.value.split("\n").length}));
+let audio;
+document.getElementById("tone").addEventListener("click", async () => {
+  try {
+    if (!audio) audio = new AudioContext();
+    await audio.resume();
+    const oscillator = audio.createOscillator(), gain = audio.createGain(), at = audio.currentTime;
+    oscillator.frequency.value = 440;
+    gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(0.12, at + 0.05);
+    gain.gain.setValueAtTime(0.12, at + 2.95); gain.gain.linearRampToValueAtTime(0, at + 3);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.onended = () => {
+      oscillator.disconnect(); gain.disconnect(); toneStatus.textContent = "播放已结束";
+      note("tone-ended", {hz:440});
+    };
+    oscillator.start(at); oscillator.stop(at + 3); toneStatus.textContent = "正在播放 440 Hz";
+    note("tone-started", {hz:440, seconds:3});
+  } catch (error) {
+    toneStatus.textContent = "播放失败：" + error.message;
+    note("tone-error", {message:error.message});
+  }
+});
+document.getElementById("save").addEventListener("click", () => {
+  const blob = new Blob([events.map(row => JSON.stringify(row)).join("\n") + "\n"], {type:"application/x-ndjson"});
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = "DeskStream-guest-events-" + Date.now() + ".jsonl";
+  link.click(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+});
+</script>
+</html>

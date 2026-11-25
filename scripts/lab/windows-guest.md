@@ -37,8 +37,52 @@ $vm = Get-VM -Name 'DeskStream-Win11-Test'
 ```
 
 1. 在客机普通 Windows 桌面双击 **Start-GuestLab.cmd**，确认客机内安装所需的 UAC。首次运行时保持窗口打开，等待安装验证完成和 DeskStream 登录窗口出现。
-2. 在「账号服务」填写 `https://deskstream.test:18443`，用户名填 `vm-lab`，设备名可用 `Win11-Guest`。该实验账号的密码保存在宿主 WSL Ubuntu 的 `~/.local/share/deskstream-vm-lab/account.password`。
-3. 在客机登录后点「本机设置 → 允许本机被控」。在宿主的仅主控窗口点「我的设备 → 刷新 → 连接 Win11-Guest」。首轮保留两端的「优先 UDP 直连」。实际选路、帧率和后续中继测试的判定方式见[双端验收记录](../../docs/windows-vm-acceptance.md)。
+2. 在「账号服务」填写 `https://deskstream.test:18443`，用户名填 `vm-lab`。当前客机设备名是 `TEST-NANA`。实验账号的密码保存在宿主 WSL Ubuntu 的 `~/.local/share/deskstream-vm-lab/account.password`。
+3. 在客机登录后点「本机设置 → 允许本机被控」。在宿主的仅主控窗口点「我的设备 → 刷新 → 连接 TEST-NANA」。通过主控报告的实际选路和呈现帧计数判断串流情况。[双端验收记录](../../docs/windows-vm-acceptance.md)
+
+## 复测已登录的 TEST-NANA
+
+客机 0.1.1 在线且允许被控。宿主 11:15 和 11:26 分别建立了信令会话，采集 12 个和 11 个主控样本。第二次主控已开启仅中继，两次均为 0 个接收包、0 个解码和呈现帧，路径始终为 `unknown`，控制通道未就绪，结束后客机均已锁屏。0.1.2 工作区回归通过 46 项，3 项现场探针跳过，严格 Clippy 通过。复测先保存旧版客机的媒体启动数据，再用 0.1.2 的软件视频和仅中继设置重连，最后测试直连。[两次双机连接记录](../../docs/results/win11-first-session.json)
+
+**宿主准备测试盘。** 11:26 宿主已将本次 **DSTREAMTEST** 测试盘接入客机的 SCSI 控制器 0、位置 3，可直接从下一步在客机运行复测。将来重新制作时，在宿主管理员 Windows PowerShell 的仓库根目录执行以下命令。每次新建工作目录，记录其绝对路径供收取结果时使用。测试盘含正式安装包、启动脚本和可选的浏览器探针。
+
+```powershell
+$vm = Get-VM -Name 'DeskStream-Win11-Test'
+$work = New-Item -ItemType Directory -Path (Join-Path .local ('retest-' + [guid]::NewGuid()))
+$kit = New-Item -ItemType Directory -Path (Join-Path $work.FullName 'kit')
+'Start-GuestRetest.cmd','Start-GuestRetest.ps1','Collect-GuestDiagnostics.ps1','DeskStream-Guest-Probe.html' |
+    ForEach-Object { Copy-Item -LiteralPath (Join-Path '.\scripts\lab' $_) -Destination $kit.FullName }
+$installer = '.\dist\DeskStream-0.1.2-windows-x64.exe'
+$sha256 = 'b7760d996ec5835a2ad45cbb8100e3c455e44c490d856652b1a8106cebdce26e'
+.\scripts\lab\Guest-TestDisk.ps1 -Action Attach -VMId $vm.VMId -WorkDirectory $work.FullName -KitDirectory $kit.FullName -Installer $installer -InstallerSha256 $sha256
+$work.FullName
+```
+
+**客机运行复测。** 在 VMConnect 中进入已登录的普通用户桌面，确保没有活动的 DeskStream 控制会话。在「此电脑」打开卷标 **DSTREAMTEST** 的盘，双击 **Start-GuestRetest.cmd**。先分别启动自动编码和强制软件编码采集真实客机桌面，每种最多等约 35 秒。终端打印 ready、offer、ICE 候选计数和耗时，脱敏结果保存为 `results\guest-diagnostic-<UTC>-<GUID>.json`。此步骤探测客机本地媒体启动。
+
+随后确认一次客机 UAC，等待脚本完成安装校验、恢复被控服务并打开正式测量窗口。升级沿用当前身份及「允许本机被控」设置。已经安装相同版本时，脚本复核注册信息、程序和服务。打开测试盘的 `results\guest-test.json`，检查 `status=complete`、`admin.verified_version=0.1.2`、`options_verified=true` 和 `admin.service_restored=true`，记录 `measurement_report`。若失败，保留已有诊断和错误回执。
+
+**宿主连接。** 用 `Start-GuiMeasurement.ps1 -Role Viewer` 打开安装版仅主控窗口。原有测量窗口仍在运行时，沿用它和对应的报告。开启主控的「仅中继」，从设备列表连接 `TEST-NANA`。记录实际选中路径、数据通道就绪时刻，以及至少 15 秒内持续增长的呈现帧。探针页动态编号、自报点击坐标、文本输入框和播放测试音按钮可用于核对实际效果。结束后，在客机本地按 Windows 正常流程解锁。把两端设置切回优先直连再重测，分别留存两次会话 ID。
+
+**收取报告。** 会话结束后关闭客机测量 GUI。在客机普通 Windows PowerShell 中找到测试卷，按回执内的文件名复制这次已经写完的报告。
+
+```powershell
+$volume = @(Get-Volume -FileSystemLabel 'DSTREAMTEST')
+if ($volume.Count -ne 1 -or !$volume[0].DriveLetter) { throw 'Expected one mounted DSTREAMTEST volume.' }
+$out = Join-Path ($volume[0].DriveLetter + ':\') 'results'
+$receipt = Get-Content -LiteralPath (Join-Path $out 'guest-test.json') -Raw | ConvertFrom-Json
+if ($receipt.status -ne 'complete' -or $receipt.measurement_report -notmatch '^Guest-\d{8}-\d{6}-[0-9a-f]{8}\.jsonl$') { throw 'Check the guest retest receipt.' }
+$reports = Join-Path $env:LOCALAPPDATA 'DeskStream-Lab\reports'
+Copy-Item -LiteralPath (Join-Path $reports $receipt.measurement_report) -Destination (Join-Path $out 'guest-session.jsonl') -ErrorAction Stop
+```
+
+需要安装明细时，将客机 `C:\Program Files\DeskStream-VM-Lab\evidence` 下的 `installed.json` 和 `installer-acceptance.json` 一并复制到测试盘的 `results`。关闭使用测试盘的窗口，在客机「磁盘管理」核对 **DSTREAMTEST** 所在的 1.5 GiB 数据盘并将该盘脱机。确认已脱机后，回到宿主管理员终端执行以下命令。宿主核对虚拟磁盘和分区标识，只读挂载，核验所收文件的 SHA-256。结果保存在 `$work.FullName\collected`。
+
+```powershell
+.\scripts\lab\Guest-TestDisk.ps1 -Action Collect -VMId $vm.VMId -WorkDirectory $work.FullName -GuestDiskOffline
+```
+
+要用 `check_session.py` 对两个安装客户端做正式判定，还需运行 `Collect-GuestSession.ps1` 通过 PowerShell Direct 为客机报告生成包含 VM ID 的回执。测量窗口的文件名可从上述 `measurement_report` 取得。两端会话匹配、真实选路和持续呈现均由该程序核对。[双端验收命令](../../docs/windows-vm-acceptance.md#复跑双端会话)
 
 ## 从数据光盘恢复投递
 
@@ -104,8 +148,8 @@ $installer = (Get-ChildItem .\DeskStream-*-windows-x64.exe | Select-Object -Firs
 
 | 项目 | 已核对的事实 | 后续实测 |
 | --- | --- | --- |
-| Windows 11 简体中文多版本 x64 | 微软原文件 `Windows11_Client_x64_zh-cn_26300_9457.iso`，9,112,440,832 字节。实际 SHA-256 `B795B52D598BF8FDEA5975844731F4A50C5713876CEFC513884354272B023AF0`，与微软公布值相同。保存在 `%LOCALAPPDATA%\DeskStream-Lab\media\Windows11-zhCN-x64-B795B52D598B.iso`。 | 开机、安装、首次登录。 |
-| 物理机 | 普通 PowerShell 返回 Hyper-V 功能状态 2，管理模块缺失，未找到 `vmms`。WSL2 可用，当前路表与实验网段没有重叠。 | 待启用 Hyper-V，随后创建 VM 并运行双机验收。 |
+| Windows 11 简体中文多版本 x64 | 微软原文件 `Windows11_Client_x64_zh-cn_26300_9457.iso`，9,112,440,832 字节。实际 SHA-256 `B795B52D598BF8FDEA5975844731F4A50C5713876CEFC513884354272B023AF0`，与微软公布值相同。保存在 `%LOCALAPPDATA%\DeskStream-Lab\media\Windows11-zhCN-x64-B795B52D598B.iso`。客机已安装 Windows 11 专业版并完成首次登录。 | 重启前后的 DeskStream 远程可用性。 |
+| 物理机 | 启用 Hyper-V 并重启后，VMMS 和管理模块可用。宿主能启动 Win11 客机，经 WSL2 服务发现在线的 `TEST-NANA` 并建立信令会话。 | 客机升级后再次检验主控实际收帧及输入回传。 |
 | VB-CABLE Pack 46 | 从 VB-Audio 官网下载；ZIP SHA-256 `BC44E8974191A5A2427D6C979E2DAB08DBB09925F3F435DFA2F0BA3E45B6EB90`。x64 安装器 Authenticode 有效，Windows 10/11 x64 驱动目录签名为 Microsoft Windows Hardware Compatibility Publisher。Windows SDK SignTool 的 `verify /kp /c` 验证了 INF、SYS 属于该目录。 | 可在来宾内安装，选择 CABLE Input 为 Windows 默认播放设备，验证 WASAPI 回环、远端音频、静音和重连。 |
 | Amyuni USBMMIDD v2 | 厂商 ZIP SHA-256 `629B51E9944762BAE73948171C65D09A79595CF4C771A82EBC003FBBA5B24F51`。其 INF、x64 DLL 通过微软硬件兼容性目录的 SignTool 验证。附带的安装辅助程序无 Authenticode 签名，厂商说明标记为 Windows 10 并披露广告。 | 当前 Win11 上的兼容性待测，需实际启动第二显示器并用 DeskStream 检测后才能开始防窥验收。 |
 | VirtualDrivers 25.7.23 | AMD64 显示和音频发布包的 ZIP 摘要与发行页相符；两个驱动目录取得 SignPath Authenticode 签名，均未通过本机 SignTool 的内核策略验证。 | 本次实验保留 Windows 驱动信任设置，未安装这两个包。 |

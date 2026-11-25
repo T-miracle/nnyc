@@ -1,0 +1,59 @@
+{
+  "date_local": "2026-11-25",
+  "guest": "TEST-NANA",
+  "test": "installed Windows viewer controlling installed Hyper-V Windows guest",
+  "installed_client_version": "0.1.1",
+  "guest_enrolled": true,
+  "guest_seen_online": true,
+  "accepted_session": "9d837513-3fe9-4070-84e0-03e4e228aa96",
+  "viewer_device": "a02dbc9d-5ea7-4e3b-a471-a88889e84c1b",
+  "guest_device": "cc43b3b4-691f-414a-98be-84ad4511fcfe",
+  "samples": 12,
+  "first_utc": "2026-11-25T03:15:11.9240000Z",
+  "last_utc": "2026-11-25T03:15:23.0190000Z",
+  "selected_paths": [
+    "unknown"
+  ],
+  "max_decoded": 0.0,
+  "max_rendered": 0.0,
+  "max_packets": 0.0,
+  "any_control_ready": false,
+  "viewer_decoder": "d3d11h264dec",
+  "guest_lock_screen_seen_after_session": true,
+  "host_firewall_prompt_seen": true,
+  "second_attempt": {
+    "session": "51361f09-364b-4fb8-8c45-70eccbacdc40",
+    "guest_client_version": "0.1.1",
+    "viewer_relay_only": true,
+    "first_utc": "2026-11-25T03:26:33.142Z",
+    "last_utc": "2026-11-25T03:26:43.231Z",
+    "samples": 11,
+    "selected_paths": ["unknown"],
+    "max_packets": 0,
+    "max_decoded": 0,
+    "max_rendered": 0,
+    "any_control_ready": false,
+    "guest_lock_screen_seen_after_session": true,
+    "turn_allocation_evidence": "unavailable; no time-matched server log entries"
+  },
+  "local_installed_binary_control": [
+    {
+      "selected": "lan",
+      "endpoints": "two processes on physical viewer",
+      "source": "synthetic",
+      "sample_seconds": 3.0159999999996217,
+      "requested": "direct",
+      "data_both_ways": true,
+      "mean_rendered_fps": 30.172413793107232
+    },
+    {
+      "selected": "relay",
+      "endpoints": "two processes on physical viewer",
+      "source": "synthetic",
+      "sample_seconds": 3.0310000000008586,
+      "requested": "relay",
+      "data_both_ways": true,
+      "mean_rendered_fps": 26.39392939623139
+    }
+  ]
+}
