@@ -24,7 +24,23 @@ Start-Process "$env:SystemRoot\System32\vmconnect.exe" -Verb RunAs -ArgumentList
 
 虚拟机有两张网卡。`WindowsSetup` 连接 Hyper-V 默认交换机供安装阶段联网，`DeskStreamLab` 连接宿主机的 `DeskStream-Lab` 内部交换机。默认 IPv4 为宿主 `192.168.247.1` 和来宾 `192.168.247.2`，前缀长度 24。脚本在创建交换机前检查路由重叠。如有冲突，可在所有 Windows VM 脚本中统一传入空闲的 `-PrivateSubnet`，并向中继脚本传入相应的 `-Gateway` 和 `-Guest`。
 
-## 在来宾中暂存和安装
+## 从已登录的客机桌面启动验收
+
+在宿主的管理员 Windows PowerShell 中，从仓库根目录运行下面的命令。发送脚本核对客机 ID、名称和专用网卡，保存干净检查点，再用 Hyper-V 把测试组件复制到客机。安装包、公开证书和脚本保存在来宾的受保护目录。桌面启动文件在复制结束时出现。[Hyper-V 文件复制](https://learn.microsoft.com/powershell/module/hyper-v/copy-vmfile)
+
+```powershell
+$relay = .\scripts\lab\Invoke-Relay.ps1 -Action Status | ConvertFrom-Json
+$publicCa = Join-Path ('\\wsl.localhost\Ubuntu' + ($relay.state -replace '/', '\')) 'tls\ca.crt'
+$run = New-Item -ItemType Directory -Path (Join-Path .local ('guest-desktop-' + [guid]::NewGuid()))
+$vm = Get-VM -Name 'DeskStream-Win11-Test'
+.\scripts\lab\Send-GuestLab.ps1 -VMId $vm.VMId -Installer .\dist\DeskStream-0.1.1-windows-x64.exe -CertificatePath $publicCa -CertificateSha256 $relay.ca_sha256 -ReceiptPath (Join-Path $run.FullName 'guest-stage-receipt.json')
+```
+
+1. 在客机普通 Windows 桌面双击 **Start-GuestLab.cmd**，确认客机内安装所需的 UAC。首次运行时保持窗口打开，等待安装验证完成和 DeskStream 登录窗口出现。
+2. 在「账号服务」填写 `https://deskstream.test:18443`，用户名填 `vm-lab`，设备名可用 `Win11-Guest`。该实验账号的密码保存在宿主 WSL Ubuntu 的 `~/.local/share/deskstream-vm-lab/account.password`。
+3. 在客机登录后点「本机设置 → 允许本机被控」。在宿主的仅主控窗口点「我的设备 → 刷新 → 连接 Win11-Guest」。首轮保留两端的「优先 UDP 直连」。实际选路、帧率和后续中继测试的判定方式见[双端验收记录](../../docs/windows-vm-acceptance.md)。
+
+## 使用 PowerShell Direct 暂存和安装
 
 新建的空白客机也可以从已核对 SHA-256 的同一 ISO 部署 Windows 11 专业版。先关闭仍处于初始安装界面的测试客机，核对 VM 标记和 ID，再在管理员 Windows PowerShell 中执行以下命令。脚本会交叉核对 VHDX 路径、磁盘号和空白分区状态。在已有分区时会停止。部署保留微软原版首次开机设置。
 
