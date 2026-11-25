@@ -178,8 +178,13 @@ pub(super) struct HostGrace {
     pub until: Instant,
 }
 
+pub enum Report {
+    Gui(std::fs::File),
+    Console(std::fs::File),
+}
+
 pub struct Engine {
-    pub report: Option<std::fs::File>,
+    pub report: Option<Report>,
     pub s: Settings,
     pub dir: PathBuf,
     pub view: View,
@@ -298,8 +303,9 @@ impl Engine {
         self.signal_stop = Some(stop);
         let api = self.api.clone();
         let s = self.s.clone();
+        let report_phases = self.report.is_some();
         self.signal_task = Some(tokio::spawn(async move {
-            api.signal(s, push, stopped).await;
+            api.signal(s, push, stopped, report_phases).await;
         }));
     }
     pub fn signal(&self, v: Value) -> Result<()> {
@@ -596,6 +602,11 @@ impl Engine {
     }
     async fn event(&mut self, e: NetEvent) -> Result<()> {
         match e {
+            NetEvent::SignalWritten { session, kind } => {
+                if self.live.as_ref().is_some_and(|s| s.id == session) {
+                    self.record_phase("sent", kind);
+                }
+            }
             NetEvent::Online(sender) => {
                 self.wire = Some(sender);
                 self.view.status = "信令已连接".into();
@@ -649,6 +660,9 @@ impl Engine {
                 "signal" => {
                     if self.live.as_ref().is_some_and(|s| v["session_id"] == s.id) {
                         let d = &v["data"];
+                        if let Some(kind) = crate::network::signal_kind(d) {
+                            self.record_phase("received", kind);
+                        }
                         let cmd = match d["type"].as_str() {
                             Some("offer" | "answer") => {
                                 json!({"type":"sdp","kind":d["type"],"sdp":d["sdp"]})
@@ -758,13 +772,99 @@ mod tests {
         e.live.as_mut().unwrap().channel = false;
         e.s.token = "private-token".into();
         e.s.secret = "private-device-secret".into();
-        e.report = Some(std::fs::File::create_new(&path).unwrap());
+        e.report = Some(Report::Gui(std::fs::File::create_new(&path).unwrap()));
         e.media_event(json!({"type":"stats","frames":42,"path":"lan","clipboard":"private-clipboard","candidate":"private-address"})).unwrap();
         let data = std::fs::read_to_string(path).unwrap();
         let row: Value = serde_json::from_str(&data).unwrap();
         assert_eq!(row["frames"], 42);
         assert_eq!(row["session"], "old-session");
         assert!(!data.contains("private-"));
+    }
+
+    #[tokio::test]
+    async fn gui_phase_report_tracks_only_local_and_matching_signalling_milestones() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("phases.jsonl");
+        let mut e = lab_host(dir.path().to_owned());
+        let live = e.live.as_mut().unwrap();
+        live.host = false;
+        live.channel = false;
+        e.report = Some(Report::Gui(std::fs::File::create_new(&path).unwrap()));
+        e.media_event(json!({"type":"ready","detail":"private-codec-data"}))
+            .unwrap();
+        for kind in ["offer", "answer", "candidate"] {
+            let msg = json!({"type":"signal","session_id":"old-session",
+                "data":{"type":kind,"sdp":"private-sdp","candidate":{"candidate":"private-ice-address","sdpMLineIndex":0}}});
+            e.event(NetEvent::Received(msg.clone())).await.unwrap();
+            e.event(NetEvent::signal_written(&msg).unwrap())
+                .await
+                .unwrap();
+        }
+        let mut extra =
+            json!({"type":"signal","session_id":"old-session","data":{"type":"private-stage"}});
+        assert!(NetEvent::signal_written(&extra).is_none());
+        assert!(e.event(NetEvent::Received(extra.clone())).await.is_err());
+        extra["data"]["type"] = json!("offer");
+        extra["session_id"] = json!("private-stale-session");
+        e.event(NetEvent::Received(extra.clone())).await.unwrap();
+        e.event(NetEvent::signal_written(&extra).unwrap())
+            .await
+            .unwrap();
+        e.media_event(json!({"type":"channel","open":true}))
+            .unwrap();
+        e.media_event(json!({"type":"channel","open":true}))
+            .unwrap();
+        e.media_event(json!({"type":"channel","open":false}))
+            .unwrap();
+        let text = std::fs::read_to_string(path).unwrap();
+        assert!(!text.contains("private-"));
+        let phases: Vec<_> = text
+            .lines()
+            .map(|line| {
+                let row: Value = serde_json::from_str(line).unwrap();
+                assert_eq!(row.as_object().unwrap().len(), 7);
+                assert_eq!(row["entry"], "gui-phase");
+                assert_eq!(row["session"], "old-session");
+                assert_eq!(row["host"], false);
+                (
+                    row["direction"].as_str().unwrap().to_owned(),
+                    row["stage"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect();
+        let expected = [
+            ("local", "media_ready"),
+            ("received", "offer"),
+            ("sent", "offer"),
+            ("received", "answer"),
+            ("sent", "answer"),
+            ("received", "candidate"),
+            ("sent", "candidate"),
+            ("local", "channel_open"),
+            ("local", "channel_closed"),
+        ];
+        assert_eq!(
+            phases,
+            expected.map(|(dir, stage)| (dir.to_owned(), stage.to_owned()))
+        );
+    }
+
+    #[tokio::test]
+    async fn console_trace_uses_its_own_entry_and_never_writes_gui_stats() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("console-phases.jsonl");
+        let mut e = lab_host(dir.path().to_owned());
+        e.live.as_mut().unwrap().host = false;
+        e.report = Some(Report::Console(std::fs::File::create_new(&path).unwrap()));
+        e.media_event(json!({"type":"ready","detail":"private-text"}))
+            .unwrap();
+        e.media_event(json!({"type":"stats","frames":5})).unwrap();
+        let contents = std::fs::read_to_string(path).unwrap();
+        let row: Value = serde_json::from_str(&contents).unwrap();
+        assert_eq!(row["entry"], "console-phase");
+        assert_eq!(row["stage"], "media_ready");
+        assert_eq!(row["host"], false);
+        assert!(!contents.contains("private-text") && row.get("frames").is_none());
     }
 
     #[tokio::test]

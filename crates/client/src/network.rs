@@ -106,11 +106,12 @@ impl Api {
         s: Settings,
         events: mpsc::UnboundedSender<NetEvent>,
         mut stop: mpsc::Receiver<()>,
+        report_phases: bool,
     ) {
         loop {
             let status = tokio::select! {
                 _=stop.recv()=>break,
-                v=self.socket(&s,&events)=>v,
+                v=self.socket(&s,&events,report_phases)=>v,
             };
             if events
                 .send(NetEvent::Offline(
@@ -126,7 +127,12 @@ impl Api {
             tokio::select! {_=stop.recv()=>break,_=tokio::time::sleep(std::time::Duration::from_secs(3))=>{}}
         }
     }
-    async fn socket(&self, s: &Settings, events: &mpsc::UnboundedSender<NetEvent>) -> Result<()> {
+    async fn socket(
+        &self,
+        s: &Settings,
+        events: &mpsc::UnboundedSender<NetEvent>,
+        report_phases: bool,
+    ) -> Result<()> {
         let v = Self::body(
             self.http
                 .post(format!("{}/api/ws-ticket", s.server))
@@ -147,7 +153,13 @@ impl Api {
         events.send(NetEvent::Online(send)).ok();
         loop {
             tokio::select! {
-                v=out.recv()=>match v {Some(v)=>ws.send(Message::text(serde_json::to_string(&v)?)).await?,None=>break},
+                v=out.recv()=>{
+                    let Some(v) = v else { break };
+                    ws.send(Message::text(serde_json::to_string(&v)?)).await?;
+                    if report_phases && let Some(phase) = NetEvent::signal_written(&v) {
+                        events.send(phase).ok();
+                    }
+                },
                 v=ws.next()=>match v {
                     Some(Ok(Message::Text(text)))=>{events.send(NetEvent::Received(serde_json::from_str(&text)?)).ok();},
                     Some(Ok(Message::Ping(_)))=>ws.flush().await?,
@@ -165,5 +177,28 @@ pub fn field<'a>(v: &'a Value, key: &str) -> Result<&'a str> {
 pub enum NetEvent {
     Online(mpsc::UnboundedSender<Value>),
     Received(Value),
+    SignalWritten { session: String, kind: &'static str },
     Offline(String),
+}
+
+/// Return a static label so user-supplied SDP and candidate strings never reach a phase report.
+pub fn signal_kind(data: &Value) -> Option<&'static str> {
+    match data["type"].as_str()? {
+        "offer" => Some("offer"),
+        "answer" => Some("answer"),
+        "candidate" => Some("candidate"),
+        _ => None,
+    }
+}
+
+impl NetEvent {
+    pub(super) fn signal_written(v: &Value) -> Option<Self> {
+        if v["type"] != "signal" {
+            return None;
+        }
+        Some(Self::SignalWritten {
+            session: v["session_id"].as_str()?.to_owned(),
+            kind: signal_kind(&v["data"])?,
+        })
+    }
 }

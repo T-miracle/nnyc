@@ -36,7 +36,11 @@ def read_sessions(path, host):
                 row = json.loads(line)
             except ValueError as exc:
                 raise ValueError(f"{path}:{number}: incomplete or invalid JSON") from exc
-            if row.get("entry") != "gui" or row.get("format") != 1 or row.get("host") is not host:
+            if row.get("format") != 1 or row.get("host") is not host:
+                raise ValueError(f"{path}:{number}: unexpected version or session role")
+            if row.get("entry") == "gui-phase":
+                continue
+            if row.get("entry") != "gui":
                 raise ValueError(f"{path}:{number}: unexpected entry, version or session role")
             sessions.setdefault(row["session"], []).append(row)
     return sessions

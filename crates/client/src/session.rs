@@ -1,6 +1,6 @@
 use crate::{
     network::field,
-    runtime::{Connection, Engine, HostVideo},
+    runtime::{Connection, Engine, HostVideo, Report},
     worker::Worker,
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -27,10 +27,29 @@ impl Connection {
 }
 
 impl Engine {
+    /// Emit a metadata-only milestone. A full diagnostic disk must not interrupt negotiation.
+    pub(super) fn record_phase(&mut self, direction: &'static str, stage: &'static str) {
+        let (Some(report), Some(live)) = (&mut self.report, &self.live) else {
+            return;
+        };
+        let (entry, file) = match report {
+            Report::Gui(file) => ("gui-phase", file),
+            Report::Console(file) => ("console-phase", file),
+        };
+        let row = json!({
+            "format":1, "entry":entry, "session":live.id, "host":live.host,
+            "direction":direction, "stage":stage,
+            "at_ms":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64,
+        });
+        if let Err(error) = writeln!(file, "{row}") {
+            self.report = None;
+            eprintln!("Session phase report write failed: {error}");
+        }
+    }
     /// Only allow listed media counters into the optional GUI report. The signalling payload,
     /// input events, office data and screen pixels are never serialized here.
     fn record_stats(&mut self, stats: &Value) -> Result<()> {
-        let (Some(file), Some(live)) = (&mut self.report, &self.live) else {
+        let (Some(Report::Gui(file)), Some(live)) = (&mut self.report, &self.live) else {
             return Ok(());
         };
         let mut row = json!({
@@ -242,9 +261,16 @@ impl Engine {
         let id = live.id.clone();
         let host = live.host;
         match v["type"].as_str().unwrap_or("") {
+            "ready" => self.record_phase("local", "media_ready"),
             "sdp"=>self.signal(json!({"type":"signal","session_id":id,"data":{"type":v["kind"],"sdp":v["sdp"]}}))?,
             "ice"=>self.signal(json!({"type":"signal","session_id":id,"data":{"type":"candidate","candidate":{"candidate":v["candidate"],"sdpMLineIndex":v["mline"]}}}))?,
-            "channel" => self.channel_changed(v["open"].as_bool().unwrap_or(false)),
+            "channel" => {
+                let open = v["open"].as_bool().unwrap_or(false);
+                if open != live.channel {
+                    self.record_phase("local", if open { "channel_open" } else { "channel_closed" });
+                }
+                self.channel_changed(open);
+            },
             "state"=>{self.view.status=format!("媒体连接 · {}",v["state"].as_str().unwrap_or(""));if matches!(v["state"].as_str(),Some("failed"|"disconnected")){self.interrupt("媒体连接中断，正在等待重连");}}
             "stats"=>{
                 self.view.stats=v.clone();

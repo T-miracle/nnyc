@@ -90,6 +90,19 @@ class CheckerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("guest report does not match", result.stderr)
 
+    def test_phase_events_do_not_count_as_frames_or_interrupt_measured_runs(self):
+        phase = dict(format=1, entry="gui-phase", host=False, session="test-only", at_ms=2000,
+                     direction="received", stage="candidate")
+        viewer = samples(False)
+        viewer.insert(2, phase)
+        result = self.run_checker(samples(True), viewer)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["rendered_frames"], 80)
+        self.assert_no_match(samples(True), [phase])
+        result = self.run_checker(samples(True), [dict(phase, entry="console-phase"), *samples(False)])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("unexpected entry", result.stderr)
+
     def test_exchange_disk_source_still_requires_measured_matching_gui_endpoints(self):
         viewer = samples(False, "relay")
         guest = samples(True, "relay")

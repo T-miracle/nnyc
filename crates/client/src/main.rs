@@ -41,9 +41,43 @@ struct Args {
     /// Record sanitized media measurements from the ordinary foreground GUI to a new JSONL file.
     #[arg(long, conflicts_with_all = ["lab", "console", "background_host"])]
     session_report: Option<std::path::PathBuf>,
+    /// Record negotiation milestones from an outbound console session to a new JSONL file.
+    #[arg(long, requires_all = ["console", "viewer_only"], conflicts_with = "session_report")]
+    handshake_report: Option<std::path::PathBuf>,
     /// Only initiate outbound control sessions from this profile.
     #[arg(long, requires = "profile", conflicts_with_all = ["lab", "background_host"])]
     viewer_only: bool,
+}
+
+#[cfg(all(windows, test))]
+#[test]
+fn handshake_reports_require_console_and_outbound_profile() {
+    use clap::Parser;
+    let parse = |flags: &[&str]| {
+        Args::try_parse_from(
+            [
+                "desk-client",
+                "--profile",
+                "profile",
+                "--handshake-report",
+                "trace.jsonl",
+            ]
+            .into_iter()
+            .chain(flags.iter().copied()),
+        )
+    };
+    assert!(parse(&["--viewer-only", "--console"]).is_ok());
+    assert!(parse(&["--viewer-only"]).is_err());
+    assert!(parse(&["--console"]).is_err());
+    assert!(
+        parse(&[
+            "--viewer-only",
+            "--console",
+            "--session-report",
+            "gui.jsonl"
+        ])
+        .is_err()
+    );
 }
 #[cfg(windows)]
 fn run() -> anyhow::Result<()> {
@@ -102,10 +136,11 @@ fn run() -> anyhow::Result<()> {
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
     let state = view.clone();
     let cfg = settings.clone();
-    let report = args
-        .session_report
-        .map(std::fs::File::create_new)
-        .transpose()?;
+    let report = match (args.session_report, args.handshake_report) {
+        (Some(path), _) => Some(runtime::Report::Gui(std::fs::File::create_new(path)?)),
+        (_, Some(path)) => Some(runtime::Report::Console(std::fs::File::create_new(path)?)),
+        _ => None,
+    };
     let thread = std::thread::spawn(move || -> anyhow::Result<()> {
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
