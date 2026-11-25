@@ -2,9 +2,11 @@
 
 宿主只作主控。微软官方简体中文 Windows 11 x64 ISO 已下载到 `%LOCALAPPDATA%\DeskStream-Lab\media\Windows11-zhCN-x64-B795B52D598B.iso`，文件大小为 9,112,440,832 字节，SHA-256 为 `B795B52D598BF8FDEA5975844731F4A50C5713876CEFC513884354272B023AF0`。[微软下载及校验页](https://www.microsoft.com/zh-cn/software-download/windows11)
 
-**当前进度**　宿主已批准微软 DISM 启用 Hyper-V。命令使用 `/NoRestart`，返回 `3010`。七项 Hyper-V 组件的 `InstallState` 均为 `1`，Windows 已设置 `RebootPending`。重启前还无法使用管理模块和 VMMS 服务，尚未创建 Win11 客机。重启前 Ubuntu 的 HTTPS 信令和 TURN 中继健康检查通过。
+**重启后实测**　宿主于 08:50 重启，Hyper-V 管理模块可用，VMMS 正在运行。已创建二代客机 `DeskStream-Win11-Test`，VM ID 为 `150328ad-2c16-45ec-ba73-5889f5adcc4e`。启动时读取到 Secure Boot 为 On、vTPM 为 True；08:58 在管理员 VMConnect 窗口看到简体中文 Windows 11 安装语言页。普通权限的 VMConnect 按名称查找这台客机时返回访问被拒绝。
 
-**重启后续测**　先用 `scripts/lab/windows-vm.ps1 -Action Status` 确认管理模块可用且 VMMS 正在运行，再用上述本地 ISO 执行 `-Action Create`。按 [客机步骤](../scripts/lab/windows-guest.md) 启动安装；使用 `scripts/lab/Invoke-Relay.ps1 -Action Start` 恢复 Ubuntu 服务，转发脚本会读取 WSL 本次启动的 NAT 地址。
+**宿主与中继**　0.1.1 控制端已正式安装在宿主，安装进程返回 0，客户端 EXE 哈希与发行输入一致，宿主没有注册被控服务。Ubuntu 原生中继已恢复。宿主使用当前用户证书存储及实验域名，通过内部网关 `192.168.247.1:18443` 得到 HTTP 200、TLS 校验结果 0。安装后的客户端用实验账号完成登录并建立 WSS。账号预置使用正式二进制的控制台入口，图形界面随后使用同一份 DPAPI 身份，以仅主控模式启动。客机内的登录和真实控制会话须分别记录。[客机操作步骤](../scripts/lab/windows-guest.md)
+
+**安装断点**　虚拟机启动安装器后，首次离线部署预检在关机或写盘前停止。随后的部署进程请求管理员权限，Windows 返回「操作已被用户取消」，该进程没有启动。最后确认的客机画面仍是 Windows 11 安装语言页。此时可以在现有管理员 VMConnect 里继续微软安装向导，或在新的管理员授权后执行空盘部署。
 
 | 工单 | 已取得的证据 | 仍需验证或开发 |
 |---|---|---|

@@ -14,15 +14,30 @@
 $media = .\scripts\lab\windows-media.ps1 -DownloadUri (Read-Host 'Microsoft HTTPS download URL')
 # 或 $media = .\scripts\lab\windows-media.ps1 -IsoPath 'D:\Downloads\Windows11.iso'
 .\scripts\lab\windows-vm.ps1 -Action Create -IsoPath $media.Path
-vmconnect.exe localhost DeskStream-Win11-Test
+Start-Process "$env:SystemRoot\System32\vmconnect.exe" -Verb RunAs -ArgumentList 'localhost','DeskStream-Win11-Test'
 .\scripts\lab\windows-vm.ps1 -Action Start
 ```
+
+如果 VMConnect 提示无权在 localhost 查找这台虚拟机，请关闭报错窗口，从上面的管理员入口打开同一台客机。若已经有标题含 `DeskStream-Win11-Test` 且能看到来宾桌面的连接窗口，直接使用它。
 
 虚拟机配有 6 个 vCPU、8 GiB 内存、100 GiB 动态 VHDX、Secure Boot 和 vTPM。VMConnect 里使用基本会话，开机出现 DVD 启动提示时按键，按 Windows 安装程序完成许可、账户和首次登录。在来宾的 Windows 桌面中保持登录，便于进行桌面和输入实测。
 
 虚拟机有两张网卡。`WindowsSetup` 连接 Hyper-V 默认交换机供安装阶段联网，`DeskStreamLab` 连接宿主机的 `DeskStream-Lab` 内部交换机。默认 IPv4 为宿主 `192.168.247.1` 和来宾 `192.168.247.2`，前缀长度 24。脚本在创建交换机前检查路由重叠。如有冲突，可在所有 Windows VM 脚本中统一传入空闲的 `-PrivateSubnet`，并向中继脚本传入相应的 `-Gateway` 和 `-Guest`。
 
 ## 在来宾中暂存和安装
+
+新建的空白客机也可以从已核对 SHA-256 的同一 ISO 部署 Windows 11 专业版。先关闭仍处于初始安装界面的测试客机，核对 VM 标记和 ID，再在管理员 Windows PowerShell 中执行以下命令。脚本会交叉核对 VHDX 路径、磁盘号和空白分区状态。在已有分区时会停止。部署保留微软原版首次开机设置。
+
+```powershell
+$vm = Get-VM -Name 'DeskStream-Win11-Test'
+if ($vm.Generation -ne 2 -or $vm.Notes -ne 'DeskStream local Windows guest test lab (v1)' -or $vm.State -ne 'Off') { throw 'Check the lab VM identity and power state.' }
+$iso = Join-Path $env:LOCALAPPDATA 'DeskStream-Lab\media\Windows11-zhCN-x64-B795B52D598B.iso'
+.\scripts\lab\Install-GuestImage.ps1 -VMId $vm.VMId -IsoPath $iso
+Set-VMFirmware -VM $vm -FirstBootDevice (Get-VMHardDiskDrive -VM $vm)
+Start-VM -VM $vm
+```
+
+映像只向实验盘的 Windows 分区写入，BCDBoot 使用这块盘的 EFI 系统分区。进入首次设置后，在客机控制台完成系统许可、账号设置及首次登录。
 
 在宿主机管理员终端输入来宾管理员的账户和密码。PowerShell Direct 使用 Hyper-V 通道，无需启用网络远程管理。配置完成后，脚本断开安装网络并弹出 ISO。创建干净系统检查点，用于重新执行安装和卸载。首次使用 WSL 中继时先按中继说明启动服务，再配置宿主机转发和主控端证书。
 

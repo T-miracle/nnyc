@@ -15,7 +15,14 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     throw 'Run elevated on the selected lab endpoint to edit its hosts file.'
 }
 if ($Gateway.AddressFamily -ne 'InterNetwork') { throw 'Supply an IPv4 lab gateway.' }
-$cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new((Resolve-Path -LiteralPath $CertificatePath).Path)
+$resolved = Resolve-Path -LiteralPath $CertificatePath
+if ($resolved.Provider.Name -ne 'FileSystem') { throw 'Supply a public CA certificate file.' }
+# PowerShell 5.1 prefixes UNC .Path with its provider name. .NET requires the native path.
+$bytes = [IO.File]::ReadAllBytes($resolved.ProviderPath)
+if ([Security.Cryptography.X509Certificates.X509Certificate2]::GetCertContentType($bytes) -ne 'Cert') {
+    throw 'Expected one public CA certificate.'
+}
+$cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new($bytes)
 $hash = [Security.Cryptography.SHA256]::Create()
 try { $digest = [BitConverter]::ToString($hash.ComputeHash($cert.RawData)).Replace('-', '') } finally { $hash.Dispose() }
 if ($digest -ne $CertificateSha256 -or $cert.HasPrivateKey -or $cert.Subject -notlike 'CN=DeskStream VM Lab *') {
@@ -53,7 +60,12 @@ try {
         }
     } else {
         if (-not (Test-Path -LiteralPath $certPath)) {
-            Import-Certificate -FilePath $CertificatePath -CertStoreLocation "Cert:\$Store\Root" | Out-Null
+            # Import the exact certificate whose DER fingerprint was checked, without reopening the file.
+            $trust = [Security.Cryptography.X509Certificates.X509Store]::new('Root', [Security.Cryptography.X509Certificates.StoreLocation]$Store)
+            try {
+                $trust.Open([Security.Cryptography.X509Certificates.OpenFlags]::ReadWrite)
+                $trust.Add($cert)
+            } finally { $trust.Close() }
             if (-not (Test-Path -LiteralPath $ownership)) { New-Item -Path $ownership -Force | Out-Null }
         }
         if ($original -notmatch $exact) {

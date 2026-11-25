@@ -135,7 +135,8 @@ if ($current | Where-Object { $_.IPAddress -notlike '169.254.*' -and ($_.IPAddre
 if (-not ($current | Where-Object IPAddress -eq $hostAddress)) {
     New-NetIPAddress -InterfaceIndex $adapter.ifIndex -IPAddress $hostAddress -PrefixLength 24 | Out-Null
 }
-if (-not $vm) {
+$newGuest = -not $vm
+if ($newGuest) {
     $null = New-Item -Path $root -ItemType Directory -Force
     $vm = New-VM -Name $vmName -Path $root -Generation 2 -MemoryStartupBytes 8GB -NewVHDPath $vhdPath -NewVHDSizeBytes 100GB
     Set-VM -VM $vm -Notes $marker
@@ -147,7 +148,15 @@ Set-VM -VM $vm -AutomaticStartAction Nothing -AutomaticCheckpointsEnabled $false
 Set-VMProcessor -VM $vm -Count 6
 Set-VMFirmware -VM $vm -EnableSecureBoot On -SecureBootTemplate 'MicrosoftWindows'
 if (-not (Get-VMSecurity -VM $vm).TpmEnabled) {
-    if (-not (Get-VMKeyProtector -VM $vm)) { Set-VMKeyProtector -VM $vm -NewLocalKeyProtector }
+    # Before its first boot Hyper-V can return a four-byte header without a key.
+    [byte[]]$protector = Get-VMKeyProtector -VM $vm
+    if ($newGuest -or $protector.Length -le 4) {
+        if (-not $newGuest -and (@(Get-VMSnapshot -VM $vm).Count -or
+            @(Get-VMDvdDrive -VM $vm | Where-Object Path).Count -or (Get-VHD -Path $vhdPath).FileSize -gt 16MB)) {
+            throw 'Existing guest has an incomplete TPM protector. Inspect its disks and checkpoints before replacing it.'
+        }
+        Set-VMKeyProtector -VM $vm -NewLocalKeyProtector
+    }
     Enable-VMTPM -VM $vm
 }
 # New-VM creates one disconnected adapter. Reuse it rather than leaving a third adapter.
