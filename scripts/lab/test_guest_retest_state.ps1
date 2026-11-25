@@ -1,10 +1,28 @@
-# Exercise the production projection with in-memory reports; no Hyper-V or credential prompt.
+# Exercise the production receipt reader and diagnostic projection without Hyper-V or credentials.
 $ErrorActionPreference='Stop'
 $file=Join-Path $PSScriptRoot 'Read-GuestRetestState.ps1'
 $tokens=$null
 $errors=$null
 $ast=[Management.Automation.Language.Parser]::ParseFile($file,[ref]$tokens,[ref]$errors)
 if ($errors.Count) { throw 'Unexpected PowerShell syntax error.' }
+$reader=$ast.Find({param($node)
+    $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -ceq '$record'
+},$false)
+if (!$reader) { throw 'Production disk receipt reader missing.' }
+# Use character codes to keep this test script loadable on a legacy ANSI PowerShell host.
+$folderName='DeskStream-'+[char]0x4E32+[char]0x6D41+'-'+[guid]::NewGuid().ToString('N')
+$folder=[IO.Directory]::CreateDirectory((Join-Path ([IO.Path]::GetTempPath()) $folderName))
+$DiskReceipt=Join-Path $folder.FullName 'test-disk.json'
+try {
+    $vhdPath=Join-Path $folder.FullName 'exchange.vhdx'
+    $fixture=@{vhd_path=$vhdPath} | ConvertTo-Json -Compress
+    [IO.File]::WriteAllText($DiskReceipt,$fixture,[Text.UTF8Encoding]::new($false))
+    . ([scriptblock]::Create($reader.Extent.Text))
+    if ($record.vhd_path -cne $vhdPath) { throw 'The disk receipt reader changed the Unicode VHD path.' }
+} finally {
+    [IO.File]::Delete($DiskReceipt)
+    [IO.Directory]::Delete($folder.FullName)
+}
 $function=$ast.Find({param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -ceq 'Select-DeskEvidence'},$true)
 if (!$function) { throw 'Production projection missing.' }
 . ([scriptblock]::Create($function.Extent.Text))
@@ -41,4 +59,4 @@ foreach ($entry in $cases.GetEnumerator()) {
 }
 try { $null=Select-DeskEvidence ([pscustomobject]@{format=1;kind='unexpected'}) 'diagnostic';throw 'Unexpected success.' }
 catch { if ($_.Exception.Message -ne 'Unknown media report.') { throw } }
-'Guest retest state projections and PowerShell syntax passed.'
+'Guest retest receipt, state projections and PowerShell syntax passed.'

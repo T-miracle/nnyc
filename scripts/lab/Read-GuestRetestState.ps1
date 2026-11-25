@@ -16,7 +16,7 @@ if ($VMId -eq [guid]::Empty -or $vm.Id -ne $VMId -or $vm.Name -cne 'DeskStream-W
     $vm.Notes -cne 'DeskStream local Windows guest test lab (v1)' -or $vm.Generation -ne 2 -or $vm.State -ne 'Running') {
     throw 'Expected the identified running DeskStream generation 2 guest.'
 }
-$record = Get-Content -LiteralPath $DiskReceipt -Raw | ConvertFrom-Json
+$record = Get-Content -LiteralPath $DiskReceipt -Encoding UTF8 -Raw | ConvertFrom-Json
 if ($record.format -ne 1 -or $record.state -ne 'attached' -or $record.vm_id -ne $VMId.ToString() -or
     $record.label -cne 'DSTREAMTEST' -or $record.size_bytes -ne 1536MB -or
     [guid]$record.disk_guid -eq [guid]::Empty -or [guid]$record.partition_guid -eq [guid]::Empty) {
