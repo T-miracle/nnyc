@@ -56,4 +56,6 @@ RustDesk 的 OSS 文档列出 ID 服务和独立中继服务，将管理 API、�
 
 0.1.2 工作区回归测试通过 46 项，3 项现场探针默认跳过。严格 Clippy 检查通过。Linux 0.1.1 发行归档内的服务、SQLite 在线备份、重置密码与恢复设备绑定验证通过。Windows 0.1.1 安装载荷比对了三份 EXE，十个私有 GStreamer 元素可加载，登录窗口可见。该版本安装载荷中继媒体短测的 3.016 秒内平均显示 23.54 fps，直连合成画面短测约 29.85 fps。这两次的端点都是同一宿主上的测试进程。
 
+0.1.2 的两个隔离 Windows 进程使用发行包内的程序和 WSL coturn，双方实际选中中继并传输了 1280×720 合成画面。双向中文剪贴板、两个方向的文件哈希、取消、重传、传输中撤销和撤销后拒绝重连均通过。重启该次测试专用的回环信令后，两端用 5.75 秒自动重连。输入和剪贴板使用独立测试端点。[0.1.2 中继办公流程记录](results/package-session-0.1.2.json)
+
 原始记录包括[真实桌面及光学编号](results/compatibility-windows.json)、[Linux WSS 与 TURN 媒体](results/wsl-lab-native.json)、[安装载荷中继](results/wsl-lab-packaged.json)、[直连](results/wsl-lab-direct.json)、[中继上的办公流程](results/wsl-lab-session.json)和[安装载荷办公流程](results/package-session-0.1.1.json)。既有版本的记录见[项目验收记录](acceptance.md)。

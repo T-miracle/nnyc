@@ -1,0 +1,69 @@
+{
+  "date_local": "2026-11-25",
+  "result": "passed",
+  "test": "scripts/test_session.py",
+  "package": "DeskStream-0.1.2-windows-x64.exe",
+  "installer_sha256": "b7760d996ec5835a2ad45cbb8100e3c455e44c490d856652b1a8106cebdce26e",
+  "environment": {
+    "endpoints": "Two independent Windows --console --lab processes from the verified extracted installer, using the bundled GStreamer runtime",
+    "media": "Synthetic desktop and audio, headless viewer, isolated input and clipboard",
+    "signaling": "Disposable Windows loopback signal server and SQLite database. Its restart exercised automatic reconnection.",
+    "relay": "Existing WSL2 Ubuntu coturn, TCP transport, selected by both relay-only endpoints",
+    "shared_service_after_test": "Health check passed and both existing device registrations were present before and after the run."
+  },
+  "media": {
+    "width": 1280,
+    "height": 720,
+    "frames": 24,
+    "audio_buffers": 205,
+    "path": "relay"
+  },
+  "fresh_decoder_after_screen_switch": true,
+  "clipboard_directions": 2,
+  "input_during_transfer": {
+    "endpoints": "viewer console command to host isolated input handler, including polling",
+    "samples_ms": [
+      11.72,
+      11.26,
+      11.36,
+      11.44,
+      11.31,
+      10.98,
+      10.95,
+      10.95,
+      11.14,
+      11.54,
+      11.67,
+      11.25,
+      11.53,
+      11.02,
+      11.2,
+      11.54,
+      11.42,
+      11.16,
+      11.48,
+      11.25
+    ],
+    "p95_ms": 11.67
+  },
+  "files": [
+    {
+      "bytes": 442541,
+      "sha256": "88190607bf8320ca3aa4d7a6f3ff372eecaecc78867a9e7379c9d1785cb956c5"
+    },
+    {
+      "bytes": 479405,
+      "sha256": "901988738164cf035a22f6cde28bb8cbc74856dd76927aa54538cb357086e430"
+    }
+  ],
+  "automatic_reconnect_seconds": 5.75,
+  "retried_file": {
+    "bytes": 589855,
+    "sha256": "1cbe32e2738bf6e39643c70d21435c4a80bb915937e90eb5d49f5fdf95ec5abb"
+  },
+  "manual_cancel": true,
+  "rejected_while_disabled": true,
+  "explicit_disconnect": true,
+  "revoked_during_transfer": true,
+  "revoked_connection_denied": true
+}
