@@ -1,0 +1,19 @@
+{
+    "format":  1,
+    "source":  "PowerShell Direct",
+    "vm_id":  "150328ad-2c16-45ec-ba73-5889f5adcc4e",
+    "observed_utc":  "2026-11-25T04:40:04.9931179Z",
+    "guest":  {
+                  "installed_client_present":  true,
+                  "binary_version":  "0.1.1",
+                  "registered_version":  "0.1.1",
+                  "service":  "Running",
+                  "exchange":  "mounted",
+                  "retest":  {
+                                 "state":  "missing"
+                             },
+                  "diagnostic":  {
+                                     "state":  "missing"
+                                 }
+              }
+}
