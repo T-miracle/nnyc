@@ -39,14 +39,22 @@ try {
         param([guid]$DiskGuid, [guid]$PartitionGuid)
         $ErrorActionPreference = 'Stop'
         function Select-DeskEvidence($document,[string]$kind) {
-            function Choice($value,$list) { if ($value -is [string] -and $value -cin $list) { $value } }
-            function CountValue($value) {
-                if (($value -is [int] -or $value -is [long]) -and $value -ge 0 -and $value -le [int]::MaxValue) { $value }
+            function Choice($value,$list) {
+                if ($value -is [string] -and $value -cin $list) { return $value }
+                return $null
             }
-            function Flag($value) { if ($value -is [bool]) { $value } }
+            function CountValue($value) {
+                if (($value -is [int] -or $value -is [long]) -and $value -ge 0 -and $value -le [int]::MaxValue) { return $value }
+                return $null
+            }
+            function Flag($value) {
+                if ($value -is [bool]) { return $value }
+                return $null
+            }
             function RetestError($message) {
-                if ([string]::IsNullOrEmpty($message)) { return }
+                if ([string]::IsNullOrEmpty($message)) { return $null }
                 switch -Regex ($message) {
+                    '^(The installed console returned invalid JSON|Invalid object passed in|\u4f20\u5165\u7684\u5bf9\u8c61\u65e0\u6548)' { return 'console-json' }
                     'cancelled|canceled|\u53d6\u6d88|0x800704c7' { return 'cancelled' }
                     'installer or its checksum|Protected installer copy differs' { return 'package-integrity' }
                     'Expected the installed automatic DeskStreamHost' { return 'service-identity' }
@@ -61,7 +69,7 @@ try {
             }
             if ($kind -eq 'retest') {
                 $v = $document.admin.verified_version
-                $version = if ($v -is [string] -and $v -cmatch '^\d{1,3}\.\d{1,3}\.\d{1,3}$') { $v }
+                $version = if ($v -is [string] -and $v -cmatch '^\d{1,3}\.\d{1,3}\.\d{1,3}$') { $v } else { $null }
                 return [ordered]@{status=(Choice $document.status @('complete','failed')); options_verified=(Flag $document.options_verified)
                     verified_version=$version; service_restored=(Flag $document.admin.service_restored)
                     error_category=(RetestError $document.error); admin_error_category=(RetestError $document.admin.error)}
@@ -87,10 +95,13 @@ try {
                 }
                 $media += [ordered]@{forced_software=$test.forced_software; ready=(Flag $test.ready)
                     ready_ms=(CountValue $test.ready_ms); offer_ms=(CountValue $test.offer_ms); offers=(CountValue $test.offers)
+                    elapsed_ms=(CountValue $test.elapsed_ms); stderr_lines=(CountValue $test.stderr_lines); invalid_lines=(CountValue $test.invalid_lines)
+                    stop_reason=(Choice $test.stop_reason @('worker-exited','ready-and-offer','deadline','worker-io-error'))
                     encoder=(Choice $test.encoder $encoders); source=(Choice $test.capture_source @('gdiscreencapsrc','d3d11screencapturesrc'))
                     ice=$ice; errors=$errors; encoder_probe_failures=$failures}
             }
-            return [ordered]@{media=$media}
+            return [ordered]@{media=$media; active_render_endpoints=(CountValue $document.active_render_endpoints)
+                graphics_adapters=(CountValue $document.graphics_adapter_count)}
         }
         function Read-Report($file,[string]$kind) {
             if (!$file) { return @{state='missing'} }
@@ -132,6 +143,9 @@ try {
                         $folder = Get-Item -LiteralPath ($vol.DriveLetter + ':\results') -ErrorAction SilentlyContinue
                         if ($folder -is [IO.DirectoryInfo] -and !($folder.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
                             $out.exchange='mounted'
+                            $out.exchange_letter=[string]$vol.DriveLetter
+                            $out.launcher_present=Test-Path -LiteralPath (Join-Path $folder.Parent.FullName 'Start-GuestRetest.cmd') -PathType Leaf
+                            $out.probe_present=Test-Path -LiteralPath (Join-Path $folder.Parent.FullName 'Collect-GuestDiagnostics.ps1') -PathType Leaf
                             $out.retest=Read-Report (Get-Item -LiteralPath (Join-Path $folder.FullName 'guest-test.json') -ErrorAction SilentlyContinue) 'retest'
                             $last = $folder.EnumerateFiles('guest-diagnostic-*.json') | Where-Object {
                                 $_.Name -cmatch '^guest-diagnostic-\d{8}-\d{6}-[0-9a-f]{32}\.json$'

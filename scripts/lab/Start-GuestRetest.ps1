@@ -142,25 +142,30 @@ function Set-RetestOptions {
     $info=[Diagnostics.ProcessStartInfo]::new($client,'--console')
     $info.UseShellExecute=$false; $info.CreateNoWindow=$true
     $info.RedirectStandardInput=$true; $info.RedirectStandardOutput=$true; $info.RedirectStandardError=$true
+    $wireUtf8=[Text.UTF8Encoding]::new($false)
+    $info.StandardOutputEncoding=$wireUtf8; $info.StandardErrorEncoding=$wireUtf8
     $proc=[Diagnostics.Process]::Start($info)
+    # .NET Framework 4.x lacks ProcessStartInfo.StandardInputEncoding.
+    $writer=[IO.StreamWriter]::new($proc.StandardInput.BaseStream,$wireUtf8)
+    $writer.AutoFlush=$true
     $discard=$proc.StandardError.ReadToEndAsync()
     try {
         $deadline=[DateTime]::UtcNow.AddSeconds(12)
         $written=$false
         do {
-            $proc.StandardInput.WriteLine('{"cmd":"inspect"}')
-            $proc.StandardInput.Flush()
+            $writer.WriteLine('{"cmd":"inspect"}')
             $read=$proc.StandardOutput.ReadLineAsync()
             if (!$read.Wait(1600) -or !$read.Result) { throw 'Console did not return the default profile.' }
-            $event=ConvertFrom-Json -InputObject $read.Result
+            # ConvertFrom-Json includes its input in some errors. Views contain account data.
+            try { $event=ConvertFrom-Json -InputObject $read.Result -ErrorAction Stop }
+            catch { throw 'The installed console returned invalid JSON.' }
             if ($event.type -eq 'view' -and $event.view.signed) {
                 $view=$event.view
                 if (!$view.allow -or $view.viewer_only -or $view.session) { throw 'Expected the enrolled, idle guest with hosting enabled.' }
                 if ($view.force_software -and $view.relay) { return }
                 if (!$written) {
-                    $proc.StandardInput.WriteLine('{"cmd":"software_video","enabled":true}')
-                    $proc.StandardInput.WriteLine('{"cmd":"relay","enabled":true}')
-                    $proc.StandardInput.Flush()
+                    $writer.WriteLine('{"cmd":"software_video","enabled":true}')
+                    $writer.WriteLine('{"cmd":"relay","enabled":true}')
                     $written=$true
                 }
             }
@@ -169,7 +174,7 @@ function Set-RetestOptions {
         throw 'Enrolled profile or saved software/relay settings could not be verified.'
     } finally {
         try {
-            if (!$proc.HasExited) { $proc.StandardInput.WriteLine('{"cmd":"quit"}'); $proc.StandardInput.Close() }
+            if (!$proc.HasExited) { $writer.WriteLine('{"cmd":"quit"}'); $writer.Close() }
             if (!$proc.WaitForExit(4000)) { throw 'The temporary console did not exit. Close it before retrying.' }
             if ($proc.ExitCode -ne 0) { throw "The temporary console returned exit $($proc.ExitCode)." }
         } finally { $proc.Dispose() }

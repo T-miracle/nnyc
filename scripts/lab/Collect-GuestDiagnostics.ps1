@@ -59,6 +59,9 @@ function Test-MediaStartup([string]$App, [bool]$Software, [string]$Device) {
     $start.RedirectStandardInput = $true
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
+    $wireUtf8 = [Text.UTF8Encoding]::new($false)
+    $start.StandardOutputEncoding = $wireUtf8
+    $start.StandardErrorEncoding = $wireUtf8
     $runtime = Join-Path $App 'gstreamer'
     $start.EnvironmentVariables['PATH'] = (Join-Path $runtime 'bin') + ';' + $env:PATH
     $start.EnvironmentVariables['GST_PLUGIN_SYSTEM_PATH_1_0'] = Join-Path $runtime 'lib\gstreamer-1.0'
@@ -69,12 +72,14 @@ function Test-MediaStartup([string]$App, [bool]$Software, [string]$Device) {
     $started = $false
     try {
         $started = $process.Start()
+        # Write UTF-8 to the pipe even on Windows PowerShell 5.1 / .NET Framework.
+        $writer = [IO.StreamWriter]::new($process.StandardInput.BaseStream, $wireUtf8)
+        $writer.AutoFlush = $true
         $readers = @{stdout=$process.StandardOutput; stderr=$process.StandardError}
         $reads = @{stdout=$readers.stdout.ReadLineAsync(); stderr=$readers.stderr.ReadLineAsync()}
         $init = @{type='init';profile='balanced';force_software=$Software;test_source=$false;headless=$false;ice_servers=@();device=$Device}
         if ($Software) { $init.profile='low' }
-        $process.StandardInput.WriteLine(($init | ConvertTo-Json -Compress))
-        $process.StandardInput.Flush()
+        $writer.WriteLine(($init | ConvertTo-Json -Compress))
         $readyAt = $null
         while ($reads.Count -gt 0 -and $clock.ElapsedMilliseconds -lt 34000) {
             foreach ($key in @('stdout','stderr')) {
@@ -100,7 +105,7 @@ function Test-MediaStartup([string]$App, [bool]$Software, [string]$Device) {
     } finally {
         if ($started) {
             if (!$process.HasExited) {
-                try { $process.StandardInput.WriteLine('{"type":"close"}'); $process.StandardInput.Close() } catch {}
+                try { $writer.WriteLine('{"type":"close"}'); $writer.Close() } catch {}
                 if (!$process.WaitForExit(550)) {
                     try { $process.Kill() } catch { if (!$process.HasExited) { throw } }
                     $null = $process.WaitForExit(350)
