@@ -42,7 +42,7 @@ def main():
                 add(archive,name,"README.md",(deploy/"README.md").read_bytes())
                 for notice in ["THIRD-PARTY-RUST.txt","THIRD-PARTY-RUST.zip"]:
                     add(archive,name,notice,(repo/"packaging"/notice).read_bytes())
-                for file in ["Caddyfile","compose.yaml","configure.py","verify_linux.py"]:
+                for file in ["Caddyfile","compose.yaml","configure.py","verify_linux.py","coturn/Dockerfile"]:
                     add(archive,name,"deploy/"+file,(deploy/file).read_bytes())
                 add(archive,name,"deploy/signal.Dockerfile",(deploy/"binary.Dockerfile").read_bytes())
                 add(archive,name,"deploy/signal.Dockerfile.dockerignore",b"**\n!bin/\n!bin/desk-signal\n")

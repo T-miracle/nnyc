@@ -28,7 +28,7 @@ services:
       - caddy_config:/config
 
   turn:
-    image: coturn/coturn:4.19.2-r0
+    build: ./coturn
     restart: unless-stopped
     network_mode: host
     command: ["-c","/etc/coturn/desk.conf"]

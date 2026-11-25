@@ -1,4 +1,4 @@
-param([string]$BinDir = (Join-Path $PSScriptRoot '../target/debug'))
+﻿param([string]$BinDir = (Join-Path $PSScriptRoot '../target/debug'))
 $ErrorActionPreference = 'Stop'
 $client = (Resolve-Path (Join-Path $BinDir 'desk-client.exe')).Path
 $profilePath = Join-Path ([IO.Path]::GetTempPath()) ('desk-ui-' + [Guid]::NewGuid().ToString('N'))
