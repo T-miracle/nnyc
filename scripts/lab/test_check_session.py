@@ -10,6 +10,13 @@ import unittest
 
 CHECKER = Path(__file__).with_name("check_session.py")
 VM_ID = "00000000-0000-4000-8000-000000000001"
+DISK_SOURCE = {
+    "source": "Hyper-V exchange disk", "read_only": True,
+    "run_id": "00000000000040008000000000000002",
+    "vhd_id": "00000000-0000-4000-8000-000000000003",
+    "disk_guid": "00000000-0000-4000-8000-000000000004",
+    "partition_guid": "00000000-0000-4000-8000-000000000005",
+}
 
 
 def samples(host, route="lan"):
@@ -29,7 +36,7 @@ def samples(host, route="lan"):
 
 
 class CheckerTests(unittest.TestCase):
-    def run_checker(self, guest, viewer, route="direct", corrupt_receipt=False):
+    def run_checker(self, guest, viewer, route="direct", corrupt_receipt=False, collection=None):
         with TemporaryDirectory() as temp:
             paths = [Path(temp) / name for name in ("guest.jsonl", "viewer.jsonl")]
             for path, rows in zip(paths, (guest, viewer)):
@@ -37,6 +44,7 @@ class CheckerTests(unittest.TestCase):
             digest = hashlib.sha256(paths[0].read_bytes()).hexdigest()
             receipt = {"source": "PowerShell Direct", "vm_name": "DeskStream-Win11-Test",
                        "vm_id": VM_ID, "sha256": "0" * 64 if corrupt_receipt else digest}
+            receipt.update(collection or {})
             Path(str(paths[0]) + ".hyperv.json").write_text(json.dumps(receipt), encoding="utf-8")
             return subprocess.run([sys.executable, str(CHECKER), *paths, "--route", route,
                                    "--seconds", "4"], capture_output=True, text=True, timeout=10)
@@ -81,6 +89,34 @@ class CheckerTests(unittest.TestCase):
         result = self.run_checker(samples(True), samples(False), corrupt_receipt=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("guest report does not match", result.stderr)
+
+    def test_exchange_disk_source_still_requires_measured_matching_gui_endpoints(self):
+        viewer = samples(False, "relay")
+        guest = samples(True, "relay")
+        result = self.run_checker(guest, viewer, "relay", collection=DISK_SOURCE)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual((report["guest_report_source"], report["rendered_frames"]),
+                         ("Hyper-V exchange disk", 80))
+        for key, value in (("peer", "other"), ("decoded_frames", 0)):
+            broken = [dict(row, **{key: value}) for row in viewer]
+            result = self.run_checker(guest, broken, "relay", collection=DISK_SOURCE)
+            self.assertIn("No matching GUI session", result.stderr)
+            self.assertNotEqual(result.returncode, 0)
+
+    def test_exchange_disk_rejects_incomplete_identity_access_and_digest(self):
+        for key in ("run_id", "vhd_id", "disk_guid", "partition_guid", "read_only"):
+            with self.subTest(missing=key):
+                incomplete = {k: v for k, v in DISK_SOURCE.items() if k != key}
+                result = self.run_checker(samples(True), samples(False), collection=incomplete)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("guest report does not match", result.stderr)
+        for key, value in (("vm_id", "not-a-guid"), ("vhd_id", "0" * 32), ("read_only", "true"),
+                           ("source", "guest copy"), ("sha256", "0" * 64)):
+            with self.subTest(key=key):
+                result = self.run_checker(samples(True), samples(False), collection={**DISK_SOURCE, key: value})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("guest report does not match", result.stderr)
 
 
 if __name__ == "__main__":

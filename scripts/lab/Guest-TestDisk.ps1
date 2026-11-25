@@ -115,6 +115,24 @@ function Save-Record {
         else { [IO.File]::Move($temp, $receipt) }
     } finally { if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) } }
 }
+function Write-SessionReceipt($vm, $record, [string]$report, [string]$digest) {
+    $path = $report + '.hyperv.json'
+    $fields = [ordered]@{source='Hyper-V exchange disk'; vm_name=$vm.Name; vm_id=$vm.Id.ToString(); sha256=$digest;
+        run_id=$record.run_id; vhd_id=$record.vhd_id; disk_guid=$record.disk_guid; partition_guid=$record.partition_guid; read_only=$true}
+    if (Test-Path -LiteralPath $path) {
+        Assert-RegularItem (Get-Item -LiteralPath $path)
+        $existing = [IO.File]::ReadAllText($path) | ConvertFrom-Json
+        foreach ($key in $fields.Keys) {
+            if ($existing.$key -isnot ($fields[$key].GetType()) -or $existing.$key -cne $fields[$key]) { throw 'Conflicting guest session collection receipt.' }
+        }
+        return
+    }
+    $temp = $path + '.' + [guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+        [IO.File]::WriteAllText($temp, ($fields | ConvertTo-Json), [Text.UTF8Encoding]::new($false))
+        [IO.File]::Move($temp, $path)
+    } finally { if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) } }
+}
 
 $run = Get-LocalDirectory $WorkDirectory
 $receipt = Join-Path $run.FullName 'test-disk.json'
@@ -234,6 +252,7 @@ try {
                     [IO.File]::Move($temp, $dest)
                 } finally { if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) } }
             }
+            if ($file.Name -ceq 'guest-session.jsonl') { Write-SessionReceipt $vm $record $dest $digest }
             $copied++
         }
         if (!$copied) { throw 'No recognized evidence found in results on the test disk.' }

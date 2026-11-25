@@ -82,7 +82,13 @@ Copy-Item -LiteralPath (Join-Path $reports $receipt.measurement_report) -Destina
 .\scripts\lab\Guest-TestDisk.ps1 -Action Collect -VMId $vm.VMId -WorkDirectory $work.FullName -GuestDiskOffline
 ```
 
-要用 `check_session.py` 对两个安装客户端做正式判定，还需运行 `Collect-GuestSession.ps1` 通过 PowerShell Direct 为客机报告生成包含 VM ID 的回执。测量窗口的文件名可从上述 `measurement_report` 取得。两端会话匹配、真实选路和持续呈现均由该程序核对。[双端验收命令](../../docs/windows-vm-acceptance.md#复跑双端会话)
+成功收取 `guest-session.jsonl` 时，宿主会在同目录生成 `guest-session.jsonl.hyperv.json`，记录测试 VM、测试批次、磁盘与分区标识、只读回收方式和报告 SHA-256。保留两份文件，用 Python 3.11+ 运行下列命令。将 `$viewerReport` 设为本次主控 GUI 报告路径。验收强制中继时将 `--route direct` 改为 `--route relay`。
+
+```powershell
+python scripts/lab/check_session.py (Join-Path $work.FullName 'collected\guest-session.jsonl') $viewerReport --route direct --seconds 10
+```
+
+也可以用 `Collect-GuestSession.ps1` 通过 PowerShell Direct 收取客机报告。两种宿主回执都可用于核对双端会话、对端设备、真实选路和持续递增的解码与呈现计数。[双端验收命令](../../docs/windows-vm-acceptance.md#复跑双端会话)
 
 ## 从数据光盘恢复投递
 

@@ -6,6 +6,28 @@ from pathlib import Path
 from uuid import UUID
 
 
+def read_receipt(guest):
+    receipt = json.loads(Path(str(guest) + ".hyperv.json").read_text(encoding="utf-8"))
+    if not isinstance(receipt, dict) or receipt.get("vm_name") != "DeskStream-Win11-Test":
+        raise ValueError("unexpected guest identity")
+    ids = ["vm_id"]
+    if receipt.get("source") == "Hyper-V exchange disk":
+        if receipt.get("read_only") is not True:
+            raise ValueError("expected a read-only collection")
+        ids.extend(("run_id", "vhd_id", "disk_guid", "partition_guid"))
+    elif receipt.get("source") != "PowerShell Direct":
+        raise ValueError("unknown collection source")
+    for key in ids:
+        value = receipt.get(key)
+        if not isinstance(value, str) or not UUID(value).int:
+            raise ValueError(f"invalid {key}")
+    with guest.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if not isinstance(receipt.get("sha256"), str) or receipt["sha256"].lower() != digest:
+        raise ValueError("SHA-256 mismatch")
+    return receipt
+
+
 def read_sessions(path, host):
     sessions = {}
     with path.open(encoding="utf-8") as stream:
@@ -80,18 +102,17 @@ def main():
     args = parser.parse_args()
     if args.seconds < 1:
         parser.error("duration must be positive")
-    receipt = json.loads(Path(str(args.guest) + ".hyperv.json").read_text(encoding="utf-8"))
-    with args.guest.open("rb") as stream:
-        digest = hashlib.file_digest(stream, "sha256").hexdigest()
-    if (receipt.get("source") != "PowerShell Direct" or receipt.get("vm_name") != "DeskStream-Win11-Test"
-            or not UUID(receipt["vm_id"]).int or digest != receipt["sha256"].lower()):
-        parser.error("guest report does not match its Hyper-V collection receipt")
+    try:
+        receipt = read_receipt(args.guest)
+    except (OSError, ValueError) as exc:
+        parser.error(f"guest report does not match its Hyper-V collection receipt: {exc}")
     hosts = read_sessions(args.guest, True)
     viewers = read_sessions(args.viewer, False)
     for session in sorted(hosts.keys() & viewers.keys()):
         result = match(hosts[session], viewers[session], args.route, args.seconds)
         if result:
             result["guest_vm_id"] = receipt["vm_id"]
+            result["guest_report_source"] = receipt["source"]
             print(json.dumps(result, ensure_ascii=False, indent=2))
             return
     raise SystemExit("No matching GUI session with the required route, peer identities, capture and advancing presentation counters.")
