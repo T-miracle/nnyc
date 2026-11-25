@@ -12,6 +12,12 @@ pub struct Worker {
     pub events: mpsc::UnboundedReceiver<Value>,
 }
 impl Worker {
+    #[cfg(test)]
+    pub fn test_channel() -> (Self, mpsc::UnboundedReceiver<Value>) {
+        let (commands, receiver) = mpsc::unbounded_channel();
+        let (_, events) = mpsc::unbounded_channel();
+        (Self { commands, events }, receiver)
+    }
     pub fn start(host: bool, init: Value) -> Result<Self> {
         let exe = std::env::current_exe()?.with_file_name("desk-media.exe");
         let mut cmd = Command::new(&exe);

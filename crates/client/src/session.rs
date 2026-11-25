@@ -1,6 +1,6 @@
 use crate::{
     network::field,
-    runtime::{Engine, HostVideo},
+    runtime::{Connection, Engine, HostVideo},
     worker::Worker,
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -9,6 +9,22 @@ use desk_windows::{Mode, modes, monitors};
 use serde_json::{Value, json};
 use std::io::Write;
 use std::time::{Duration, Instant};
+
+// A cold GStreamer worker may probe several codecs before it can even start ICE.
+const NEGOTIATION_TIMEOUT: Duration = Duration::from_secs(60);
+const FRAME_TIMEOUT: Duration = Duration::from_secs(15);
+
+impl Connection {
+    pub(super) fn begin_negotiation(&mut self, now: Instant, privacy: bool) {
+        self.ready_deadline = Some(
+            now + if privacy {
+                FRAME_TIMEOUT
+            } else {
+                NEGOTIATION_TIMEOUT
+            },
+        );
+    }
+}
 
 impl Engine {
     /// Only allow listed media counters into the optional GUI report. The signalling payload,
@@ -81,11 +97,19 @@ impl Engine {
             self.live.as_mut().context("没有会话")?.selected = id.into();
             return self.data(json!({"op":"screens","list":[{"id":id,"name":"本机测试画面","width":1920,"height":1080,"primary":true}],"selected":id,"modes":[],"privacy":false}));
         }
-        let mon = self.chosen_monitor()?;
         let all = monitors()?;
-        let modes = modes(&mon.id)?;
-        self.live.as_mut().context("没有会话")?.selected = mon.id.clone();
-        self.data(json!({"op":"screens","list":all,"selected":mon.id,"modes":modes,"privacy":self.guard.privacy_active()}))
+        let selected = &self.live.as_ref().context("没有会话")?.selected;
+        ensure!(
+            all.iter().any(|m| &m.id == selected),
+            "所采集的显示输出已断开"
+        );
+        // The capture target is known. Some drivers cannot enumerate its optional desktop modes.
+        let available = modes(selected);
+        self.data(json!({"op":"screens","list":all,"selected":selected,"modes":available.as_deref().unwrap_or_default(),"privacy":self.guard.privacy_active()}))?;
+        if let Err(error) = available {
+            self.data(json!({"op":"notice","message":format!("无法列出桌面分辨率：{error}")}))?;
+        }
+        Ok(())
     }
     pub fn configure_privacy(&mut self, enabled: bool) -> Result<()> {
         ensure!(!self.lab, "单机测试配置禁止修改现场显示拓扑");
@@ -132,11 +156,20 @@ impl Engine {
     }
     fn request_frame_ack(&mut self) -> Result<()> {
         let nonce = uuid::Uuid::new_v4().to_string();
-        self.live.as_mut().context("没有会话")?.challenge = Some(nonce.clone());
-        self.data(json!({"op":"frame_check","nonce":nonce}))
+        self.data(json!({"op":"frame_check","nonce":nonce}))?;
+        let live = self.live.as_mut().context("没有会话")?;
+        let deadline = Instant::now() + FRAME_TIMEOUT;
+        live.ready_deadline = Some(if self.s.privacy || self.guard.privacy_active() {
+            live.ready_deadline.unwrap_or(deadline).min(deadline)
+        } else {
+            deadline
+        });
+        live.challenge = Some(nonce);
+        Ok(())
     }
     pub fn start_media(&mut self, host: bool, ice: &Value) -> Result<()> {
         ensure!(!host || !self.view.viewer_only, "该端点只允许作为主控");
+        let started = Instant::now();
         if host && let Some(grace) = &self.grace {
             let session = self.live.as_mut().context("没有会话")?;
             ensure!(
@@ -188,7 +221,7 @@ impl Engine {
         }
         live.worker = Some(worker);
         if host {
-            live.ready_deadline = Some(Instant::now() + Duration::from_secs(15));
+            live.begin_negotiation(started, self.s.privacy || self.guard.privacy_active());
         }
         live.relay_reduced = self.s.relay;
         self.view.muted = false;
@@ -211,23 +244,7 @@ impl Engine {
         match v["type"].as_str().unwrap_or("") {
             "sdp"=>self.signal(json!({"type":"signal","session_id":id,"data":{"type":v["kind"],"sdp":v["sdp"]}}))?,
             "ice"=>self.signal(json!({"type":"signal","session_id":id,"data":{"type":"candidate","candidate":{"candidate":v["candidate"],"sdpMLineIndex":v["mline"]}}}))?,
-            "channel"=>{
-                let open=v["open"].as_bool().unwrap_or(false);
-                if !open && live.channel {
-                    self.interrupt("控制通道已断开，正在等待重连");
-                    return Ok(());
-                }
-                self.live.as_mut().unwrap().channel=open;
-                if open {
-                    self.view.status="远程桌面已连接".into();
-                    if host {
-                        self.monitor_info()?;
-                        self.view.secure=!self.lab&&!desk_windows::interactive_desktop();
-                        self.data(json!({"op":"desktop","secure":self.view.secure}))?;
-                        self.request_frame_ack()?;
-                    }
-                }
-            }
+            "channel" => self.channel_changed(v["open"].as_bool().unwrap_or(false)),
             "state"=>{self.view.status=format!("媒体连接 · {}",v["state"].as_str().unwrap_or(""));if matches!(v["state"].as_str(),Some("failed"|"disconnected")){self.interrupt("媒体连接中断，正在等待重连");}}
             "stats"=>{
                 self.view.stats=v.clone();
@@ -282,6 +299,30 @@ impl Engine {
         }
         Ok(())
     }
+    fn channel_changed(&mut self, open: bool) {
+        let live = self.live.as_mut().unwrap();
+        if open == live.channel {
+            return;
+        }
+        if !open {
+            self.interrupt("控制通道已断开，正在等待重连");
+            return;
+        }
+        live.channel = true;
+        self.view.status = "远程桌面已连接".into();
+        if live.host
+            && !self.end_expired_handshake()
+            && let Err(error) = self.open_host_channel()
+        {
+            self.end(&format!("无法确认被控桌面：{error:#}"));
+        }
+    }
+    fn open_host_channel(&mut self) -> Result<()> {
+        self.view.secure = !self.lab && !desk_windows::interactive_desktop();
+        self.data(json!({"op":"desktop","secure":self.view.secure}))?;
+        self.monitor_info()?;
+        self.request_frame_ack()
+    }
     fn inbound(&mut self, p: &Value) -> Result<()> {
         let live = self.live.as_ref().context("没有会话")?;
         let host = live.host;
@@ -300,6 +341,9 @@ impl Engine {
                 .as_deref()
                 .is_none_or(|expected| p["nonce"].as_str() != Some(expected))
             {
+                return Ok(());
+            }
+            if self.end_expired_handshake() {
                 return Ok(());
             }
             if self.s.privacy {
@@ -474,6 +518,27 @@ impl Engine {
         }
         Ok(())
     }
+    /// Both the timer and incoming handshake events enforce the original reconnect deadline.
+    fn end_expired_handshake(&mut self) -> bool {
+        let now = Instant::now();
+        let reason = if self.grace.as_ref().is_some_and(|g| now >= g.until) {
+            "重连超时，已结束控制"
+        } else if let Some(live) = self
+            .live
+            .as_ref()
+            .filter(|s| s.ready_deadline.is_some_and(|t| now >= t))
+        {
+            if live.challenge.is_some() {
+                "接收端未确认画面，已结束控制"
+            } else {
+                "媒体协商超时，已结束控制"
+            }
+        } else {
+            return false;
+        };
+        self.end(reason);
+        true
+    }
     pub fn timers(&mut self) {
         if let Some(event) = &self.stop_event
             && desk_windows::service_stop_requested(event).unwrap_or(true)
@@ -482,21 +547,7 @@ impl Engine {
             self.quit = true;
             return;
         }
-        if self
-            .grace
-            .as_ref()
-            .is_some_and(|g| Instant::now() >= g.until)
-        {
-            self.end("重连超时，已结束控制");
-        }
-        if self
-            .live
-            .as_ref()
-            .and_then(|s| s.ready_deadline)
-            .is_some_and(|t| Instant::now() >= t)
-        {
-            self.end("接收端未确认画面，已结束控制");
-        }
+        self.end_expired_handshake();
         if let Some((peer, until, next)) = self.redial.clone() {
             let now = Instant::now();
             if now >= until {

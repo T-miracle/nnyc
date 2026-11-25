@@ -807,6 +807,102 @@ mod tests {
         assert!(engine.grace.is_none());
     }
 
+    #[test]
+    fn cold_host_negotiates_then_waits_for_a_new_frame() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut e = lab_host(dir.path().to_owned());
+        let (worker, mut commands) = Worker::test_channel();
+        let mut c = Connection::pending("first".into(), "controller".into(), true);
+        c.worker = Some(worker);
+        let started = Instant::now() - Duration::from_secs(20);
+        c.begin_negotiation(started, false);
+        let startup_deadline = c.ready_deadline.unwrap();
+        e.live = Some(c);
+        e.timers();
+        let before_open = Instant::now();
+        e.media_event(json!({"type":"channel", "open":true}))
+            .unwrap();
+        let live = e.live.as_ref().unwrap();
+        let deadline = live.ready_deadline.unwrap();
+        assert!(deadline >= before_open + Duration::from_secs(15) && deadline < startup_deadline);
+        assert!(!live.frame_ack && !e.view.control_ready);
+        assert_eq!(commands.try_recv().unwrap()["payload"]["op"], "desktop");
+        assert_eq!(commands.try_recv().unwrap()["payload"]["op"], "screens");
+        let challenge = commands.try_recv().unwrap()["payload"].clone();
+        assert_eq!(challenge["op"], "frame_check");
+        e.media_event(json!({"type":"channel","open":true}))
+            .unwrap();
+        assert_eq!(e.live.as_ref().unwrap().ready_deadline, Some(deadline));
+        assert!(commands.try_recv().is_err());
+        e.media_event(json!({"type":"data","payload":{"op":"frame_ready","nonce":"wrong"}}))
+            .unwrap();
+        assert!(!e.view.control_ready);
+        e.media_event(
+            json!({"type":"data","payload":{"op":"frame_ready","nonce":challenge["nonce"]}}),
+        )
+        .unwrap();
+        assert!(e.live.as_ref().unwrap().ready_deadline.is_none() && e.view.control_ready);
+    }
+
+    #[test]
+    fn first_frame_never_extends_private_or_reconnect_deadlines() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut e = lab_host(dir.path().to_owned());
+        e.s.privacy = true;
+        let (worker, mut commands) = Worker::test_channel();
+        let mut c = Connection::pending("new".into(), "controller".into(), true);
+        c.worker = Some(worker);
+        let started = Instant::now() - Duration::from_secs(10);
+        c.begin_negotiation(started, true);
+        e.live = Some(c);
+        e.media_event(json!({"type":"channel","open":true}))
+            .unwrap();
+        assert_eq!(
+            e.live.as_ref().unwrap().ready_deadline.unwrap(),
+            started + Duration::from_secs(15)
+        );
+        for _ in 0..2 {
+            commands.try_recv().unwrap();
+        }
+        let challenge = commands.try_recv().unwrap()["payload"]["nonce"].clone();
+        e.grace = Some(HostGrace {
+            peer: "controller".into(),
+            prior_session: "old".into(),
+            screen: "s".into(),
+            until: Instant::now(),
+        });
+        e.media_event(json!({"type":"data","payload":{"op":"frame_ready","nonce":challenge}}))
+            .unwrap();
+        assert!(e.live.is_none() && !e.view.control_ready);
+        assert!(e.view.status.contains("重连超时"));
+    }
+
+    #[test]
+    fn failed_handshake_reports_its_phase_and_aborts() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut e = lab_host(dir.path().to_owned());
+        let mut c = Connection::pending("first".into(), "controller".into(), true);
+        c.begin_negotiation(Instant::now() - Duration::from_secs(65), false);
+        e.live = Some(c);
+        e.timers();
+        assert!(e.live.is_none() && e.view.status.contains("媒体协商超时"));
+        let mut c = Connection::pending("second".into(), "controller".into(), true);
+        c.ready_deadline = Some(Instant::now());
+        c.challenge = Some("nonce".into());
+        e.live = Some(c);
+        e.media_event(json!({"type":"data","payload":{"op":"frame_ready","nonce":"nonce"}}))
+            .unwrap();
+        assert!(e.live.is_none() && e.view.status.contains("未确认画面"));
+        e.live = Some(Connection::pending(
+            "third".into(),
+            "controller".into(),
+            true,
+        ));
+        e.media_event(json!({"type":"channel","open":true}))
+            .unwrap();
+        assert!(e.live.is_none() && e.view.status.contains("无法确认被控桌面"));
+    }
+
     #[tokio::test]
     async fn disabling_remote_control_ends_session_even_when_settings_cannot_be_saved() {
         let dir = tempfile::tempdir().unwrap();
