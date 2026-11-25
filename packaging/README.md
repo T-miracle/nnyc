@@ -14,7 +14,7 @@
 .\packaging\build.ps1 -Release
 ```
 
-发行版生成 `dist\DeskStream-0.1.1-windows-x64.exe` 和同名 `.sha256`。去掉 `-Release` 会生成带 `-debug` 后缀的测试安装包。已有同配置的最终二进制时可传入 `-UseExistingBinaries -BinaryDir C:\build\release`。本地生成的应用安装包未签名。
+发行版生成 `dist\DeskStream-0.1.2-windows-x64.exe` 和同名 `.sha256`。去掉 `-Release` 会生成带 `-debug` 后缀的测试安装包。已有同配置的最终二进制时可传入 `-UseExistingBinaries -BinaryDir C:\build\release`。本地生成的应用安装包未签名。
 
 Windows 和 Linux 发行包均带有 `THIRD-PARTY-RUST.txt` 依赖索引及 `THIRD-PARTY-RUST.zip` 上游许可原文。开发机已缓存锁定版本的 crates 时，可运行 `python packaging/rust_licenses.py --offline --check` 复核这两个文件；修改依赖后运行 `python packaging/rust_licenses.py` 更新。
 
@@ -24,7 +24,7 @@ Windows 和 Linux 发行包均带有 `THIRD-PARTY-RUST.txt` 依赖索引及 `THI
 
 ```powershell
 cargo build --locked --release -p desk-signal
-.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.1-windows-x64.exe -BinaryDir .\target\release -Ui -Signal .\target\release\desk-signal.exe -Python python -Report .\target\package-session.json
+.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.2-windows-x64.exe -BinaryDir .\target\release -Ui -Signal .\target\release\desk-signal.exe -Python python -Report .\target\package-session.json
 ```
 
 应用的联调模式使用隔离的键盘、剪贴板和锁屏处理。真实服务安装、重启、物理锁屏和虚拟显示器切换需要在单独的 Windows 测试机验收。
@@ -34,13 +34,17 @@ cargo build --locked --release -p desk-signal
 在专用于测试的 Windows 10 1809 或更新版本的 x64 虚拟机中创建快照。将安装包、相邻的 `.exe.sha256` 和 `test-install-vm.ps1` 复制到虚拟机中的同一目录，在已登录的桌面中打开管理员 64 位 PowerShell。第一条命令只检查环境和哈希；第二条才会实际安装和卸载软件。
 
 ```powershell
-.\test-install-vm.ps1 -Installer .\DeskStream-0.1.1-windows-x64.exe
-.\test-install-vm.ps1 -Installer .\DeskStream-0.1.1-windows-x64.exe -RunInDisposableVm
+.\test-install-vm.ps1 -Installer .\DeskStream-0.1.2-windows-x64.exe
+.\test-install-vm.ps1 -Installer .\DeskStream-0.1.2-windows-x64.exe -RunInDisposableVm
 ```
 
 脚本先按默认选项安装，检查可执行文件、运行库、开始菜单和卸载项，确认客户端模式未注册服务，然后卸载。第二次安装勾选被控服务，验证 `DeskStreamHost` 的映像路径、自动启动、LocalSystem 账户和正在运行状态。随后用回环地址和合成设备通过安装目录内的 `desk-service --enroll-status` 写入开机状态配置；卸载后检查服务、配置、快捷方式、卸载项和应用目录内的所有 EXE 均已移除。日志和成功后的 `result.json` 位于输出的临时证据目录。可还原虚拟机快照移除共用的 VC++ 运行库等环境变更。
 
-本机构建机完成 PowerShell 语法检查和默认只读预检，识别为物理主机。完整安装周期待干净 Windows 虚拟机实测。
+干净 Win11 客机已完成 0.1.1 默认安装、服务安装与卸载，并在正式安装后升级到 0.1.2。首次安装的逐阶段回执尚未收齐。[Windows 安装与升级实测](../docs/windows-vm-acceptance.md)
+
+## 0.1.2 发行验收
+
+Windows x64 安装包大小为 134,812,235 字节，SHA-256 为 `b7760d996ec5835a2ad45cbb8100e3c455e44c490d856652b1a8106cebdce26e`。从安装包解出的两个进程已通过 WSL TURN 互传音视频和文件。公网合成测试和真实 Windows 双机进度另行记录。[安装载荷实测](../docs/results/package-session-0.1.2.json) · [公网工单验收](../docs/cloud-acceptance-2026-11-25.md)
 
 ## 0.1.1 发行验收
 

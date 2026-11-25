@@ -39,10 +39,17 @@ def main():
         with os.fdopen(fd,"wb") as output, gzip.GzipFile(fileobj=output,filename="",mode="wb",mtime=0) as gzip_out:
             with tarfile.open(fileobj=gzip_out,mode="w|") as archive:
                 add(archive,name,"bin/desk-signal",binary,0o755)
-                add(archive,name,"README.md",(deploy/"README.md").read_bytes())
+                # The release entry point sits one level above the source deployment guide.
+                readme = (deploy/"README.md").read_bytes()
+                add(archive,name,"README.md",readme.replace(b"](existing-nginx/", b"](deploy/existing-nginx/"))
                 for notice in ["THIRD-PARTY-RUST.txt","THIRD-PARTY-RUST.zip"]:
                     add(archive,name,notice,(repo/"packaging"/notice).read_bytes())
-                for file in ["Caddyfile","compose.yaml","configure.py","verify_linux.py","coturn/Dockerfile"]:
+                deployment_files = [
+                    "Caddyfile", "compose.yaml", "configure.py", "verify_linux.py", "coturn/Dockerfile",
+                    "existing-nginx/README.md", "existing-nginx/compose.yaml",
+                    "existing-nginx/site.conf.example",
+                ]
+                for file in deployment_files:
                     add(archive,name,"deploy/"+file,(deploy/file).read_bytes())
                 add(archive,name,"deploy/signal.Dockerfile",(deploy/"binary.Dockerfile").read_bytes())
                 add(archive,name,"deploy/signal.Dockerfile.dockerignore",b"**\n!bin/\n!bin/desk-signal\n")

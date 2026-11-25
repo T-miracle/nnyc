@@ -65,6 +65,7 @@ python scripts/test_session.py --bin-dir target/release --report target/acceptan
 - [完整规格](.scratch/windows-remote/spec.md)和[13 张本地工单](.scratch/windows-remote/issues/)记录开发范围及进度。
 - [真实媒体管线和 GStreamer 测试](crates/media/README.md)介绍 DXGI 抓屏、硬件编解码、WASAPI 和原生视频子窗口。
 - [双端集成测试](docs/checks-test-session.md)说明哪些断言使用隔离端点，以及如何重跑。
+- [公网部署与 13 项工单验收](docs/cloud-acceptance-2026-11-25.md)列出腾讯云中继的实测帧率、账号和备份验证结果，以及仍需在两台 Windows 电脑上核对的项目。
 - [编号画面与键鼠测试窗口](scripts/desktop-probe.ps1)在屏幕上绘制可从接收画面读取的编号，只记录发送给该窗口的 Windows 输入消息。
 - [Windows 安装包说明](packaging/README.md)说明打包、运行库、可选服务、检查与卸载。
 

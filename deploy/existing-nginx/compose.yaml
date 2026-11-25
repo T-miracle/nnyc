@@ -1,0 +1,40 @@
+name: deskstream-cloud
+services:
+  signal:
+    build:
+      context: ../..
+      dockerfile: deploy/signal.Dockerfile
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    env_file: ../config/signal.env
+    volumes:
+      - signal_data:/data
+      - ../config/turn.secret:/run/desk/turn.secret:ro
+    ports:
+      - "127.0.0.1:18787:8787/tcp"
+    networks:
+      proxy:
+        aliases: [deskstream-signal-upstream]
+
+  turn:
+    build: ../coturn
+    restart: unless-stopped
+    network_mode: host
+    command: ["-c", "/etc/coturn/desk.conf"]
+    volumes:
+      - ../config/turnserver.conf:/etc/coturn/desk.conf:ro
+    tmpfs:
+      - /var/lib/coturn
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  signal_data:
+
+networks:
+  proxy:
+    external: true
+    name: "${DESK_PROXY_NETWORK:?Set DESK_PROXY_NETWORK to the existing nginx Docker network}"

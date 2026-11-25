@@ -1,0 +1,235 @@
+{
+  "date": "2026-11-25",
+  "deployment": {
+    "domain": "link.namichong.com",
+    "project": "deskstream-cloud",
+    "server_path": "/srv/deskstream-cloud",
+    "reverse_proxy": "Existing nginx; dedicated virtual host; wildcard certificate",
+    "signal_package": "0.1.1 Linux x86_64 release; crates/signal matches current workspace",
+    "signal_elf_sha256": "e336500db63aedd60c35220e36174ca896c1fb5dbf890d7050fdbbb596419579",
+    "signal_port": "127.0.0.1:18787",
+    "coturn_base_digest": "sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f",
+    "coturn_version": "4.19.2-r0",
+    "runtime_security": "Both containers drop all Linux capabilities and run without root and with no-new-privileges",
+    "ports": {
+      "tcp": [
+        3478
+      ],
+      "udp": [
+        3478,
+        "49160-49200"
+      ]
+    },
+    "turn_allocation_limit_bytes_per_second": 375000,
+    "turn_total_directional_budget_bytes_per_second": 750000,
+    "proxy_neighbour_http_status_before_and_after": [
+      200,
+      200,
+      301,
+      302,
+      302
+    ]
+  },
+  "public_network": {
+    "observed_utc": "2026-11-25T07:57:04.154368+00:00",
+    "domain": "link.namichong.com",
+    "public_ipv4": "43.136.77.119",
+    "https_status": 200,
+    "tls": "TLSv1.3",
+    "stun_udp_xor_mapped": true,
+    "stun_tcp_xor_mapped": true
+  },
+  "account_checks": {
+    "public_https": "https://link.namichong.com",
+    "unauthenticated_status": 401,
+    "owner_login": true,
+    "same_account_visible": true,
+    "cross_account_visible": false,
+    "cross_account_delete_status": 404,
+    "ws_ticket_before": 200,
+    "revoke_status": 204,
+    "ws_ticket_after": 401
+  },
+  "relay_fixture": {
+    "requested_path": "relay",
+    "started_utc": "2026-11-25T07:58:12.893732+00:00",
+    "finished_utc": "2026-11-25T07:59:33.361674+00:00",
+    "client_version": "desk-client 0.1.2",
+    "tls": {
+      "verified_name": "link.namichong.com",
+      "address": "43.136.77.119",
+      "version": "TLSv1.3",
+      "certificate_sha256": "5bab42aba12af83feda2a0fecc024793439f8740102a0c3e90e590a304df97e1"
+    },
+    "wss_upgrades": 2,
+    "fixture": "Two isolated Windows CLI lab profiles on the same PC; fixed HTTPS/WSS reverse proxy on loopback; native WebRTC media sockets",
+    "host_selected_paths": [
+      "relay"
+    ],
+    "viewer_selected_paths": [
+      "relay"
+    ],
+    "media": {
+      "profile_size": [
+        1280,
+        720
+      ],
+      "capture_source": "d3d11testsrc",
+      "encoder": "nvd3d11h264enc",
+      "decoder": "d3d11h264dec",
+      "observed_seconds": 36.047,
+      "receiver_video_sink_frames_delta": 806,
+      "mean_sink_fps": 22.36,
+      "non_silent_audio_delta": 3035,
+      "packets_received_delta": 12710,
+      "packets_lost_delta": 970,
+      "rtp_loss_percent": 7.09,
+      "rtt_ms_median": 49.19,
+      "rtt_ms_p95": 1534.41,
+      "sample_phase": "Audio/video baseline before this fixture initiated any file transfer; sender profile 720p30, 2500 kbps H.264, 96 kbps Opus. RTP receipt/loss counters aggregate audio and video."
+    },
+    "turn_tcp_socket_roles": [
+      "host",
+      "viewer"
+    ],
+    "disabled_host_rejected": true,
+    "isolated_input_handler": true,
+    "unicode_clipboard_direction_count": 2,
+    "input_delivery_ms_p95": 26.32,
+    "input_sample_count": 12,
+    "samples_with_file_in_progress": 12,
+    "files_verified": [
+      {
+        "direction": "viewer_to_host",
+        "bytes": 442541,
+        "sha256": "3ef4e85390e16eef0885e830aedd85277caf74266393881874804056fe5401a8"
+      },
+      {
+        "direction": "host_to_viewer",
+        "bytes": 479405,
+        "sha256": "a01be7ed23fee1a9e3c6877249da7423a7468f8c681b63ee1afd30c0f482b302"
+      }
+    ],
+    "revoked_during_file_transfer": true,
+    "revoked_redial_denied": true,
+    "test_devices_removed": true
+  },
+  "default_ice_fixture": {
+    "requested_path": "auto",
+    "started_utc": "2026-11-25T08:00:15.984645+00:00",
+    "finished_utc": "2026-11-25T08:00:43.442746+00:00",
+    "client_version": "desk-client 0.1.2",
+    "tls": {
+      "verified_name": "link.namichong.com",
+      "address": "43.136.77.119",
+      "version": "TLSv1.3",
+      "certificate_sha256": "5bab42aba12af83feda2a0fecc024793439f8740102a0c3e90e590a304df97e1"
+    },
+    "wss_upgrades": 4,
+    "fixture": "Two isolated Windows CLI lab profiles on the same PC; fixed HTTPS/WSS reverse proxy on loopback; native WebRTC media sockets",
+    "host_selected_paths": [
+      "lan"
+    ],
+    "viewer_selected_paths": [
+      "lan"
+    ],
+    "media": {
+      "profile_size": [
+        1920,
+        1080
+      ],
+      "capture_source": "d3d11testsrc",
+      "encoder": "nvd3d11h264enc",
+      "decoder": "d3d11h264dec",
+      "observed_seconds": 12.016,
+      "receiver_video_sink_frames_delta": 663,
+      "mean_sink_fps": 55.18,
+      "non_silent_audio_delta": 1104,
+      "packets_received_delta": 14853,
+      "packets_lost_delta": 0,
+      "rtp_loss_percent": 0.0,
+      "rtt_ms_median": 0.56,
+      "rtt_ms_p95": 0.72
+    },
+    "turn_tcp_socket_roles": [
+      "host",
+      "viewer"
+    ],
+    "disabled_host_rejected": true,
+    "isolated_input_handler": true,
+    "unicode_clipboard_direction_count": 2,
+    "input_delivery_ms_p95": 13.72,
+    "input_sample_count": 12,
+    "samples_with_file_in_progress": 4,
+    "files_verified": [
+      {
+        "direction": "viewer_to_host",
+        "bytes": 442541,
+        "sha256": "021e3ae8d9ace24228fd29d29f37a358eef763c87746e617764bae8d6a0bccf5"
+      },
+      {
+        "direction": "host_to_viewer",
+        "bytes": 479405,
+        "sha256": "c7ad0ded31e76249cb4205b5a32b308c811fe136e3600d886ef405ca51a53eba"
+      }
+    ],
+    "revoked_during_file_transfer": true,
+    "revoked_redial_denied": true,
+    "test_devices_removed": true,
+    "reconnect": {
+      "fixture_websockets_interrupted": 2,
+      "session_changed": true,
+      "seconds": 6.172,
+      "first_video_frames": 40,
+      "later_video_frames": 101,
+      "first_non_silent_buffers": 177,
+      "later_non_silent_buffers": 278
+    }
+  },
+  "coturn_during_test": {
+    "observed_utc": "2026-11-25T07:59:04Z",
+    "established_tcp_3478": 16,
+    "distinct_udp_relay_ports": 2
+  },
+  "recovery": {
+    "online_backup": "deskstream-20261125T080135Z.sqlite3",
+    "bytes": 40960,
+    "sha256": "43969ca21cf60995a845d55098b420e8914f6307f209db1d42672e9b6775ac8e",
+    "permissions": "0600",
+    "sqlite_integrity_check": "ok",
+    "snapshot_restored_into_isolated_container": true,
+    "restored_login_http_status": 200,
+    "restored_old_password_after_reset_http_status": 401,
+    "acceptance_account_removed": true,
+    "owner_in_final_backup": true,
+    "production_restarted_for_dr": false
+  },
+  "windows_installed_viewer": {
+    "time_utc": "2026-11-25T08:01:00.1132186Z",
+    "installed_version": "desk-client 0.1.1",
+    "executable_sha256": "3518c5e2a0641d1d3621a747e6d29691376f5248e7862e57be328340e3bc193e",
+    "ordinary_viewer_gui": true,
+    "fresh_profile": true,
+    "lab": false,
+    "gui_login_controls_verified": true,
+    "login_attempts": 0,
+    "public_login_verified": false,
+    "public_wss_online_verified": false,
+    "automatic_review": "blocked by policy before process creation for the credential-based console test",
+    "graceful_exit": true,
+    "temporary_profile_removed": true,
+    "title": "DeskStream · 远程桌面"
+  },
+  "scope": "Synthetic Windows video/audio, isolated keyboard and clipboard, two processes on one PC. Actual public TURN and public WSS were used. Samples measure sink frames and input-handler receipts; physical end-to-end latency and multi-NAT direct connectivity require separate Windows endpoints.",
+  "release_packaging": {
+    "archive": "deskstream-server-0.1.2-linux-x86_64.tar.gz",
+    "bytes": 2840180,
+    "sha256": "30ef933bc1afd6ee148127a14fdf7db9c40943ff15ee652fe9264249ea63f63a",
+    "shipped_existing_nginx_template_syntax_test": "passed in nginx:1.31.9 with the site certificate paths",
+    "compose_profiles_checked": [
+      "standalone",
+      "existing-nginx"
+    ],
+    "archive_self_test": "passed extracted Linux service startup, backup, restore and reset checks"
+  }
+}

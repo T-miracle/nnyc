@@ -1,10 +1,22 @@
 # Linux 信令与中继
 
-单台 Linux 主机运行 Caddy、一个 desk-signal 实例和 coturn。Caddy 提供 HTTPS 和 WebSocket，SQLite 保存账户、设备及凭据摘要。活动会话和一次性票据保存在信令进程中，重启后客户端重新连接并获取授权。
+本文的独立部署使用 Caddy 提供 HTTPS 和 WebSocket，使用 desk-signal 和 SQLite 保存账号、设备及凭据摘要，使用 coturn 提供中继。活动会话和一次性票据保存在信令进程中，重启后客户端重新连接并获取授权。已有 Docker Nginx 占用 80 和 443 端口时，按[复用现有 Nginx 的步骤](existing-nginx/README.md)接入。
 
-发行归档 `deskstream-server-0.1.1-linux-x86_64.tar.gz` 包含已编译的 Linux x86_64 程序和部署文件。先在下载目录运行 `sha256sum -c deskstream-server-0.1.1-linux-x86_64.tar.gz.sha256`，解包后进入顶层目录再执行下文命令。发行包的 Docker 构建直接复制 `bin/desk-signal` 到 Ubuntu 24.04 运行镜像；从源码仓库部署时同一套 Compose 会调用 Rust 编译阶段。两种方式都需将构建上下文设为顶层目录。
+## 校验并解包
 
-发行目录的自检可用 Python 3.12 执行 `python3 deploy/verify_linux.py ../deskstream-server-0.1.1-linux-x86_64.tar.gz`。自检仅使用临时目录和回环端口，覆盖真实账户、绑定、在线快照及恢复。开发者可在 Linux 构建机运行 `cargo build --release --locked -p desk-signal`，再用 `python3 deploy/package_linux.py --binary target/release/desk-signal` 重建归档。
+将 Linux x86_64 的 0.1.2 归档和同名 `.sha256` 文件放在同一下载目录。在该目录执行以下命令。`sha256sum` 校验成功后才会解包，自检需要 Python 3.12。
+
+```sh
+release=deskstream-server-0.1.2-linux-x86_64
+sha256sum -c "$release.tar.gz.sha256" &&
+  tar -xzf "$release.tar.gz" &&
+  cd "$release" &&
+  python3 deploy/verify_linux.py "../$release.tar.gz"
+```
+
+自检在临时目录用回环端口验证账号登录、设备登记、在线备份和恢复。下文的部署命令均从解包后的顶层目录运行。Compose 使用归档中的 `bin/desk-signal` 构建 Ubuntu 24.04 信令镜像，并用 `deploy/coturn/Dockerfile` 构建非特权中继镜像。该中继镜像适用于本配置的 3478 端口，可在 `cap_drop: ALL` 下启动。
+
+从源码仓库运行相同部署命令时，信令镜像会从 Rust 源码编译。在 Linux x86_64 构建机上，先执行 `cargo build --release --locked -p desk-signal`，再执行 `python3 deploy/package_linux.py --binary target/release/desk-signal`，可将发行归档及其校验文件写入仓库的 `dist/`。
 
 发行目录中的 `THIRD-PARTY-RUST.txt` 列出 Rust 依赖及适用平台，`THIRD-PARTY-RUST.zip` 收录对应的上游许可和声明。
 
@@ -12,7 +24,7 @@
 
 需要 Docker Engine、Compose v2、Python 3、一个指向公网 IPv4 的域名。开放 TCP 80、443、3478 和 UDP 3478、49160–49200。云安全组和主机防火墙均须允许这些端口。云主机使用一对一 NAT 时还需逐端口映射中继端口。
 
-从仓库根目录执行，替换示例域名和公网 IP。网卡直接持有公网 IP 时可省略 `--bind-ip`。
+从解包后的顶层目录或源码仓库根目录执行，替换示例域名、公网 IP 和网卡地址。网卡直接持有公网 IP 时可省略 `--bind-ip`。
 
 ```sh
 python3 deploy/configure.py stream.example.com 203.0.113.10 --bind-ip 10.0.0.5
@@ -58,7 +70,7 @@ docker compose -p deskstream-restore -f deploy/compose.yaml run --rm --no-deps -
 
 ## 接入和验收
 
-在 Windows 客户端填写 `https://stream.example.com`。STUN 协助发现 UDP 直连地址。默认给每端一个 TURN/TCP 地址，使屏蔽出站 UDP 的网络也能获取中继候选。希望使用 TURN/UDP 时，把 `config/signal.env` 中的 `transport=tcp` 改成 `transport=udp` 并重建信令容器。两种方式的中继媒体端口均使用 UDP。仅获准端点会获得有效期一小时的 TURN 凭据。[Caddy WebSocket 反代](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
+在 Windows 客户端填写 `https://stream.example.com`。STUN 协助发现 UDP 直连地址。默认给每端一个 TURN/TCP 地址，使屏蔽出站 UDP 的网络也能获取中继候选。希望使用 TURN/UDP 时，把 `deploy/config/signal.env` 中的 `transport=tcp` 改成 `transport=udp` 并重建信令容器。两种方式的中继媒体端口均使用 UDP。仅获准端点会获得有效期一小时的 TURN 凭据。[Caddy WebSocket 反代](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)
 
 coturn 的 `bps-capacity=750000` 让全部分配共享 750000 B/s（6 Mbps）容量，入站与出站分别计量。`max-bps=375000` 将每个分配限制为 3 Mbps。普通 ICE 客户端省略 BANDWIDTH 时，coturn 为每个分配预留整个单项上限。`user-quota=1` 让同一端点的会话凭据最多占用一个分配，所以双方可各占一个；总容量耗尽时新分配返回 486，分配释放后容量回收。该预算针对中继处理的数据，网卡还承载包头、重传和其它服务流量。跨公网验收需在独立 NAT 后记录实际 candidate pair、码率、丢包和持续时间。[coturn 4.19.2 预留逻辑](https://github.com/coturn/coturn/blob/4.19.2/src/server/ns_turn_server.c#L1459-L1469) · [共享容量计算](https://github.com/coturn/coturn/blob/4.19.2/src/apps/relay/netengine.c#L166-L199)
 

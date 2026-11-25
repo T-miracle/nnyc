@@ -1,0 +1,151 @@
+{
+  "date_local": "2026-11-25",
+  "timezone": "Asia/Shanghai",
+  "workspace_head_at_test": "bc25d44b0500ff59a2bf42df980c147ef97f6d16",
+  "environment": "One Windows development PC. Two --console --lab release processes with separate profiles, synthetic video/audio, headless receiver and isolated input/clipboards. Disposable loopback signaling. The relay run used a private WSL2 Ubuntu coturn fixture.",
+  "frame_counter": "media.frames is the receiver video sink's rendered-buffer counter at sampling time. These runs do not measure physical screen presentation or input-to-photon latency.",
+  "build_checks": {
+    "cargo fmt --all --check": "passed",
+    "cargo clippy --workspace --all-targets --all-features --locked --offline -- -D warnings": "passed",
+    "cargo build --workspace --release --locked --offline": "passed",
+    "cargo test --workspace --all-features --locked --offline": {
+      "passed": 49,
+      "failed": 0,
+      "ignored": 3,
+      "ignored_tests": [
+        "input::focus_probe::owned_window_key_delivery",
+        "input::isolated_clipboard::native_unicode_in_private_station",
+        "topology::tests::read_only_display_probe"
+      ]
+    }
+  },
+  "offline_harness_checks": {
+    "scripts/lab/test_check_session.py": {
+      "tests_passed": 7
+    },
+    "windows_powershell_5_1": {
+      "scripts/lab/test_guest_setup_preview.ps1": "Hyper-V setup preview format controls passed.",
+      "scripts/lab/test_guest_stage_retry.ps1": "Repeated staging attempts preserve both receipts.",
+      "scripts/lab/test_guest_retest_state.ps1": "Guest retest receipt, state projections and PowerShell syntax passed.",
+      "scripts/lab/test_guest_retest_utf8.ps1": "Guest UTF-8 console and media pipe tests passed."
+    }
+  },
+  "release_sessions": {
+    "direct": {
+      "script": "scripts/test_session.py",
+      "source_report_sha256": "826e512efd3b5a26035b969a4934ce9446db4ba05f5ae445fa1421c6fafff019",
+      "media": {
+        "width": 1920,
+        "height": 1080,
+        "frames": 114,
+        "audio_buffers": 190,
+        "path": "lan"
+      },
+      "fresh_decoder_after_screen_switch": true,
+      "clipboard_directions": 2,
+      "files": [
+        {
+          "bytes": 442541,
+          "sha256": "5c793d78bfbd61137c7e0779c31808c14e9596e68fb07cd7a08aebbb89439c22"
+        },
+        {
+          "bytes": 479405,
+          "sha256": "4882702734dd4ee600407af1fd0f70f0e70cbf26009cd238a1b7e87c0ca690e9"
+        }
+      ],
+      "automatic_reconnect_seconds": 5.99,
+      "retried_file": {
+        "bytes": 6291487,
+        "sha256": "4985e792ae70d931aadad194ac1e1b875e1e6224b092863c9bf8936b57a67dec"
+      },
+      "manual_cancel": true,
+      "rejected_while_disabled": true,
+      "explicit_disconnect": true,
+      "revoked_during_transfer": true,
+      "revoked_connection_denied": true
+    },
+    "wsl_coturn": {
+      "script": "scripts/test_relay.py",
+      "source_report_sha256": "1227b648a450c867f5943dcfc745531b3082d7805699e8188a09b65398770414",
+      "media": {
+        "width": 1280,
+        "height": 720,
+        "frames": 5,
+        "audio_buffers": 107,
+        "path": "relay"
+      },
+      "fresh_decoder_after_screen_switch": true,
+      "clipboard_directions": 2,
+      "input_during_transfer": {
+        "endpoints": "viewer console command to host isolated input handler, including polling",
+        "p95_ms": 11.53,
+        "sample_count": 20
+      },
+      "files": [
+        {
+          "bytes": 442541,
+          "sha256": "652d13c871e359e00e5461a9a3216d71de78a7cbaffab60c17c4a9aaac800c02"
+        },
+        {
+          "bytes": 479405,
+          "sha256": "7f0f37e790b8414030ba2828a0ae68d8e17b17de9ccdaf37116d5aec0377ee5b"
+        }
+      ],
+      "automatic_reconnect_seconds": 4.77,
+      "retried_file": {
+        "bytes": 589855,
+        "sha256": "c291b823aa69902b27ddbf3b7bd4b1885f8e0a5dfcca43d97bdec3db28666d39"
+      },
+      "manual_cancel": true,
+      "rejected_while_disabled": true,
+      "explicit_disconnect": true,
+      "revoked_during_transfer": true,
+      "revoked_connection_denied": true
+    }
+  },
+  "earlier_guest_cleanup_receipts": {
+    "hyper_v_vm_id": "150328ad-2c16-45ec-ba73-5889f5adcc4e",
+    "system_disk_files_remaining": 0,
+    "vm_state_at_final_receipt": "Off",
+    "remaining_hard_disks": 0,
+    "remaining_checkpoints": 0,
+    "exchange_file_present": false,
+    "total_removed_file_bytes": 42189455360
+  },
+  "earlier_guest_fifth_session": {
+    "guest": "TEST-NANA",
+    "observed": "2026-11-25 12:54–12:55 UTC+08:00",
+    "guest_release": "0.1.2",
+    "controller_received_offers": 0,
+    "received_packets_max": 0,
+    "rendered_frames_max": 0,
+    "guest_after_session": {
+      "usage_without_arguments": {
+        "state": "exited",
+        "elapsed_ms": 37,
+        "exit_code": 1,
+        "expected_usage_verified": true
+      },
+      "viewer_close_before_init": {
+        "state": "timeout",
+        "timeout_seconds": 12,
+        "elapsed_ms": 12775,
+        "expected_ipc_reply_observed": false
+      },
+      "bundled_gst_inspect_exists_x264enc": {
+        "state": "timeout",
+        "timeout_seconds": 6,
+        "elapsed_ms": 9450,
+        "factory_exists": null
+      },
+      "in_memory_h264_pipeline": {
+        "state": "timeout",
+        "timeout_seconds": 14,
+        "elapsed_ms": 14783,
+        "frames_requested": 8,
+        "frames_observed": null
+      }
+    },
+    "source_sha256": "febbda5e265a8ecfea833f68d2015bb3f35d50f101072a3f709e518c7679b44c"
+  }
+}
