@@ -342,7 +342,7 @@ impl Snapshot {
             }
         }
         if lines.is_empty() {
-            lines.push("未检测到独立的防窥输出。请用 DeskStream 完整安装包修复，并检查 Windows 显示设置中的扩展屏。".into());
+            lines.push("未检测到独立的防窥输出。请用 NN远程 完整安装包修复，并检查 Windows 显示设置中的扩展屏。".into());
         }
         (eligible, lines.join("\n"))
     }

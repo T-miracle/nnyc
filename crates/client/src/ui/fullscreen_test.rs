@@ -49,7 +49,7 @@ fn session_fullscreen_covers_monitor_and_restores_bounds() {
             height: 720,
             ..Default::default()
         }));
-        let options = windows::options("DeskStream · 全屏验收", size(px(820.), px(540.)), cx);
+        let options = windows::options("NN远程 · 全屏验收", size(px(820.), px(540.)), cx);
         let mut handles = (0, 0);
         let test_window = cx.open_window(options, |window, app| {
             let hwnd = owner(window);

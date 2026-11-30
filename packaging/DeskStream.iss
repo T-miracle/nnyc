@@ -1,8 +1,9 @@
 [Setup]
+; Retain the installed identity and protected directory when upgrading from DeskStream.
 AppId=DeskStream.Windows.x64
-AppName=DeskStream
+AppName=NN远程
 AppVersion={#AppVersion}
-AppPublisher=DeskStream
+AppPublisher=NN远程
 DefaultDirName={autopf64}\DeskStream
 DisableDirPage=yes
 UsePreviousAppDir=no
@@ -16,6 +17,9 @@ OutputDir={#OutputPath}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=../crates/client/assets/app-icon.ico
+VersionInfoDescription=NN远程 安装程序
+VersionInfoProductName=NN远程
 UninstallDisplayIcon={app}\desk-client.exe
 CloseApplications=yes
 RestartApplications=no
@@ -30,8 +34,8 @@ english.FullType=Full installation (control other PCs and host this PC)
 chinese.FullType=完整安装（主控及被控）
 english.ViewerType=Controller only
 chinese.ViewerType=仅主控
-english.Core=DeskStream desktop client
-chinese.Core=DeskStream 桌面客户端
+english.Core=NN远程 desktop client
+chinese.Core=NN远程 桌面客户端
 english.HostComponents=Privacy display driver
 chinese.HostComponents=防窥显示驱动
 english.HostRole=Allow this PC to be configured as a host
@@ -48,10 +52,10 @@ english.CheckPrivacy=Check privacy display driver
 chinese.CheckPrivacy=检测防窥驱动
 english.PrivacyPresent=Windows detected an active, independent virtual display with a verified driver catalog.
 chinese.PrivacyPresent=Windows 检测到独立启用的虚拟显示器，并已验证驱动程序目录签名。
-english.PrivacyAbsent=No eligible private output is active. Run the full DeskStream installer on the host to repair the driver.
-chinese.PrivacyAbsent=当前没有独立的防窥显示输出。可在被控电脑上重新运行 DeskStream 完整安装包修复驱动。
-english.PrivacyError=Windows could not check the display configuration. You can retry from DeskStream.
-chinese.PrivacyError=Windows 无法检查显示配置，可在 DeskStream 中重试。
+english.PrivacyAbsent=No eligible private output is active. Run the full NN远程 installer on the host to repair the driver.
+chinese.PrivacyAbsent=当前没有独立的防窥显示输出。可在被控电脑上重新运行 NN远程 完整安装包修复驱动。
+english.PrivacyError=Windows could not check the display configuration. You can retry from NN远程.
+chinese.PrivacyError=Windows 无法检查显示配置，可在 NN远程 中重试。
 
 [Types]
 Name: "full"; Description: "{cm:FullType}"
@@ -93,10 +97,11 @@ Source: "codecs\build.sh"; DestDir: "{app}\licenses\codecs"; Flags: ignoreversio
 Source: "codecs\fetch.py"; DestDir: "{app}\licenses\codecs"; Flags: ignoreversion
 
 [Icons]
-Name: "{commonprograms}\DeskStream"; Filename: "{app}\desk-client.exe"; WorkingDir: "{app}"; Components: hosting
-Name: "{commonprograms}\DeskStream"; Filename: "{app}\desk-client.exe"; WorkingDir: "{app}"; Parameters: "--viewer-only"; Check: not WizardIsComponentSelected('hosting')
+Name: "{commonprograms}\NN远程"; Filename: "{app}\desk-client.exe"; WorkingDir: "{app}"; Components: hosting
+Name: "{commonprograms}\NN远程"; Filename: "{app}\desk-client.exe"; WorkingDir: "{app}"; Parameters: "--viewer-only"; Check: not WizardIsComponentSelected('hosting')
 
 [InstallDelete]
+Type: files; Name: "{commonprograms}\DeskStream.lnk"
 Type: filesandordirs; Name: "{app}\gstreamer"
 
 [UninstallDelete]
@@ -195,7 +200,7 @@ var
 begin
   Result := '';
   if CompareText(ExpandFileName(ExpandConstant('{app}')), ExpandConstant('{autopf64}\DeskStream')) <> 0 then begin
-    Result := 'DeskStream requires its protected Program Files directory.';
+    Result := 'NN远程 requires its protected Program Files directory.';
     Exit;
   end;
   ExtractTemporaryFile('service-setup.ps1');
@@ -228,7 +233,7 @@ begin
     if WizardIsTaskSelected('localudp') then Action := 'LocalUdp' else Action := 'Restricted';
     if not ServiceAction(ExpandConstant('{app}\firewall.ps1'), Action, Status) or
         ((Status <> 0) and (Status <> 10)) then
-      RaiseException('Could not configure inbound policy for the installed DeskStream media process: ' + IntToStr(Status));
+      RaiseException('Could not configure inbound policy for the installed NN远程 media process: ' + IntToStr(Status));
     if Status = 10 then Log('Retained existing application firewall policy.');
     if WizardIsComponentSelected('hosting') then Action := 'Enable' else Action := 'Remove';
     if not ServiceAction(ExpandConstant('{tmp}\service-setup.ps1'), Action, Status) or (Status <> 0) then
@@ -261,16 +266,16 @@ begin
   if CurUninstallStep = usUninstall then begin
     if FileExists(ExpandConstant('{app}\privacy-display.ps1')) then
       if not ServiceAction(ExpandConstant('{app}\privacy-display.ps1'), 'Remove', Status) or ((Status <> 0) and (Status <> 3010)) then
-        RaiseException('Could not remove the registered DeskStream privacy output.');
+        RaiseException('Could not remove the registered NN远程 privacy output.');
     RebootDisplay := Status = 3010;
     RegDeleteKeyIncludingSubkeys(HKLM64, 'SOFTWARE\DeskStream\HostComponents');
     if FileExists(ExpandConstant('{app}\lock-console.ps1')) then
       if not ServiceAction(ExpandConstant('{app}\lock-console.ps1'), 'Remove', Status) or (Status <> 0) then
-        RaiseException('Could not remove the DeskStream lock console component.');
+        RaiseException('Could not remove the NN远程 lock console component.');
     if not ServiceAction(ExpandConstant('{app}\service.ps1'), 'Remove', Status) or (Status <> 0) then
       RaiseException('Could not remove the DeskStreamHost Windows service.');
     if FileExists(ExpandConstant('{app}\firewall.ps1')) then
       if not ServiceAction(ExpandConstant('{app}\firewall.ps1'), 'Remove', Status) or (Status <> 0) then
-        RaiseException('Could not remove the DeskStream installer media firewall rules.');
+        RaiseException('Could not remove the NN远程 installer media firewall rules.');
   end;
 end;

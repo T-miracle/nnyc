@@ -388,7 +388,7 @@ impl SessionView {
                     .flex_shrink_0()
                     .gap_2()
                     .max_w(px(if compact { 86. } else { 175. }))
-                    .child(icon(IconName::Laptop, 18.).text_color(rgb(0x3174cc)))
+                    .child(crate::branding::logo(28.))
                     .child(
                         div()
                             .text_sm()

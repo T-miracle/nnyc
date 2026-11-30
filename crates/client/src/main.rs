@@ -2,6 +2,8 @@
 #[cfg(windows)]
 mod boot_status;
 #[cfg(windows)]
+mod branding;
+#[cfg(windows)]
 mod host_service;
 #[cfg(windows)]
 mod keyboard;
@@ -27,7 +29,7 @@ mod worker;
 #[command(
     name = "desk-client",
     version,
-    about = "DeskStream Windows remote desktop"
+    about = "NN远程 Windows 远程桌面"
 )]
 struct Args {
     #[arg(long)]
@@ -254,7 +256,7 @@ fn run() -> anyhow::Result<()> {
 #[cfg(windows)]
 fn main() {
     if let Err(e) = run() {
-        eprintln!("DeskStream: {e:#}");
+        eprintln!("NN远程: {e:#}");
         std::process::exit(1);
     }
 }

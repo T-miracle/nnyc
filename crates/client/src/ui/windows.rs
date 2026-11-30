@@ -171,7 +171,7 @@ impl Desk {
                 .unwrap_or_else(|| "远程设备".into())
         };
         let options = options(
-            &format!("DeskStream · {peer_name} · 远程会话"),
+            &format!("{} · {peer_name} · 远程会话", crate::branding::NAME),
             size(px(1120.), px(720.)),
             cx,
         );

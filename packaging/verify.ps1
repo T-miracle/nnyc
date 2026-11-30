@@ -31,6 +31,21 @@ try {
         if ((Get-FileHash -LiteralPath (Join-Path $app $exe)).Hash -ne
             (Get-FileHash -LiteralPath (Join-Path $BinaryDir $exe)).Hash) { throw "Wrong packaged binary: $exe" }
     }
+    $clientInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $app 'desk-client.exe'))
+    $setupInfo = [Diagnostics.FileVersionInfo]::GetVersionInfo($installerPath)
+    # Inno Setup pads version-resource strings to a fixed width.
+    if ($clientInfo.ProductName.Trim() -ne 'NN远程' -or $clientInfo.FileDescription.Trim() -ne 'NN远程' -or
+        $setupInfo.ProductName.Trim() -ne 'NN远程') { throw 'Packaged application branding is missing or outdated.' }
+    Add-Type -AssemblyName System.Drawing
+    $clientIcon = [Drawing.Icon]::ExtractAssociatedIcon((Join-Path $app 'desk-client.exe'))
+    $setupIcon = [Drawing.Icon]::ExtractAssociatedIcon($installerPath)
+    try {
+        if (!$clientIcon -or !$setupIcon) { throw 'A packaged application icon is missing.' }
+    } finally {
+        if ($clientIcon) { $clientIcon.Dispose() }
+        if ($setupIcon) { $setupIcon.Dispose() }
+    }
+    Write-Output 'Verified NN application and installer product metadata and icons.'
     foreach ($file in @('firewall.ps1','service.ps1','lock-console.ps1','privacy-display.ps1','THIRD-PARTY-RUST.txt','THIRD-PARTY-RUST.zip','THIRD-PARTY.txt','THIRD-PARTY-WEBRTC.txt')) {
         if ((Get-FileHash -LiteralPath (Join-Path $app $file)).Hash -ne
             (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $file)).Hash) { throw "Wrong packaged file: $file" }

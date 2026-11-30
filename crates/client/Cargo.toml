@@ -3,6 +3,9 @@ name = "desk-client"
 version.workspace = true
 edition.workspace = true
 
+[build-dependencies]
+embed-resource = "=3.0.12"
+
 [dependencies]
 desk-stream-settings = { path = "../stream-settings" }
 anyhow = "1"

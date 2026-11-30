@@ -26,8 +26,8 @@ namespace DeskStreamLab {
 '@
 }
 
-$homeTitle = 'DeskStream · 远程桌面'
-$remoteTitle = 'DeskStream · host · 远程会话'
+$homeTitle = 'NN远程 · 远程桌面'
+$remoteTitle = 'NN远程 · host · 远程会话'
 $pictureCheck = Join-Path $PSScriptRoot 'check-test-picture.py'
 $connectClicks = [System.Collections.Generic.List[long]]::new()
 $capturedScreenshots = [System.Collections.Generic.List[string]]::new()

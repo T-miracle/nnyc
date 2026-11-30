@@ -431,10 +431,10 @@ pub fn run(s: Settings, state: Arc<Mutex<View>>, tx: UnboundedSender<Command>, b
                 settings.name.clone_from(&current.name);
             }
             drop(current);
-            let opt = windows::options("DeskStream · 远程桌面", size(px(1080.), px(720.)), cx);
+            let opt = windows::options(crate::branding::HOME_TITLE, size(px(1080.), px(720.)), cx);
             gpui_kit::open_window(opt, cx, |w, app| {
                 app.new(|cx| Desk::make(settings, viewer.clone(), state.clone(), tx.clone(), w, cx))
-            }).expect("打开 DeskStream 窗口").0
+            }).expect("打开 NN远程 窗口").0
         };
         let mut home: Option<AnyWindowHandle> = if background { None } else { Some(open(cx)) };
         if !background { cx.activate(true); }

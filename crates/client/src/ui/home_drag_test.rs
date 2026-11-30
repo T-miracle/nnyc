@@ -31,7 +31,7 @@ fn title_drag_keeps_home_layout_while_windows_moves_it() {
         let observer = changes.clone();
         let mut hwnd = 0;
         let options =
-            windows::options("DeskStream · 主窗口拖动验收", size(px(740.), px(480.)), app);
+            windows::options("NN远程 · 主窗口拖动验收", size(px(740.), px(480.)), app);
         let (handle, _home) = gpui_kit::open_window(options, app, |window, app| {
             hwnd = owner(window) as usize;
             app.new(|cx| {

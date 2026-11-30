@@ -74,7 +74,7 @@ foreach ($binary in @('desk-client.exe','desk-media.exe','desk-service.exe')) {
 $workspace = Get-Content -LiteralPath (Join-Path $repo 'Cargo.toml') -Raw
 $version = [regex]::Match($workspace, '(?m)^\s*version\s*=\s*"([0-9]+\.[0-9]+\.[0-9]+)"').Groups[1].Value
 if (!$version) { throw 'Cannot find a numeric workspace version.' }
-$name = "DeskStream-$version-windows-x64"
+$name = "NN远程-$version-windows-x64"
 if (!$Release) { $name += '-debug' }
 $defines = @("/DAppVersion=$version", "/DOutputName=$name", "/DOutputPath=$dist", "/DBinaryPath=$BinaryDir",
     "/DChineseTranslation=$chinese", "/DRedistPath=$redist", "/DSdkPath=$Sdk",
@@ -85,7 +85,7 @@ $ffmpegSource = Join-Path $cache 'ffmpeg-8.1.3.tar.xz'
 $cachedSource = Join-Path $repo '.tools/native-codecs/ffmpeg.tar.xz'
 if (Test-Path -LiteralPath $cachedSource) { $ffmpegSource = $cachedSource }
 Get-VerifiedFile $ffmpegSource 'https://ffmpeg.org/releases/ffmpeg-8.1.3.tar.xz' '7138D28C96D9D3E3AF4EE3D8CAD72741F8FFB40DA90C1112235DEA3ECD3178A3'
-Copy-Item -LiteralPath $ffmpegSource -Destination (Join-Path $dist "DeskStream-$version-codec-source.tar.xz")
+Copy-Item -LiteralPath $ffmpegSource -Destination (Join-Path $dist "NN远程-$version-codec-source.tar.xz")
 $file = Join-Path $dist "$name.exe"
 $digest = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$file.sha256", "$digest  $name.exe" + [Environment]::NewLine)

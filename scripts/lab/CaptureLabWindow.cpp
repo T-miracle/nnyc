@@ -26,7 +26,8 @@ int main(int argc, char** argv) {
         auto hwnd = reinterpret_cast<HWND>(std::stoull(argv[1]));
         wchar_t title[256]{};
         GetWindowTextW(hwnd, title, ARRAYSIZE(title));
-        if (std::wstring_view(title).find(L"DeskStream") != 0) {
+        if (std::wstring_view(title).find(L"NN远程") != 0 &&
+                std::wstring_view(title).find(L"DeskStream") != 0) {
             throw std::runtime_error("Expected the window of the test client");
         }
         auto interop = get_activation_factory<GraphicsCaptureItem, IGraphicsCaptureItemInterop>();

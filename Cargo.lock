@@ -1419,13 +1419,14 @@ dependencies = [
 
 [[package]]
 name = "desk-client"
-version = "0.1.39"
+version = "0.1.40"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
  "clap",
  "desk-stream-settings",
  "desk-windows",
+ "embed-resource",
  "futures-util",
  "gpui-kit",
  "image",
@@ -1445,7 +1446,7 @@ dependencies = [
 
 [[package]]
 name = "desk-media"
-version = "0.1.39"
+version = "0.1.40"
 dependencies = [
  "anyhow",
  "cc",
@@ -1493,7 +1494,7 @@ dependencies = [
 
 [[package]]
 name = "desk-stream-settings"
-version = "0.1.39"
+version = "0.1.40"
 dependencies = [
  "serde",
 ]

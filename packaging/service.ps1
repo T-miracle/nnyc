@@ -1,4 +1,4 @@
-# Called by the elevated installer for its own fixed installation directory.
+﻿# Called by the elevated installer for its own fixed installation directory.
 param([Parameter(Mandatory)][ValidateSet('Pause','Enable','Remove','Resume')][string]$Action)
 $ErrorActionPreference = 'Stop'
 $name = 'DeskStreamHost'
@@ -30,13 +30,13 @@ if ($Action -eq 'Enable') {
         $details = @{
             Name = $name
             BinaryPathName = $quotedBinary
-            DisplayName = 'DeskStream Host'
+            DisplayName = 'NN远程 Host'
             StartupType = 'Automatic'
-            Description = 'Runs the DeskStream Windows console component and the owner-enabled desktop host.'
+            Description = 'Runs the NN远程 Windows console component and the owner-enabled desktop host.'
         }
         New-Service @details | Out-Null
     } else {
-        Set-Service -Name $name -StartupType Automatic
+        Set-Service -Name $name -StartupType Automatic -DisplayName 'NN远程 Host' -Description 'Runs the NN远程 Windows console component and the owner-enabled desktop host.'
     }
 }
 if ($Action -eq 'Enable' -or $service) {

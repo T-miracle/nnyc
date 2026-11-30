@@ -80,26 +80,12 @@ pub(super) fn brand_header(v: &View) -> Div {
         .items_center()
         .gap_2p5()
         .window_control_area(WindowControlArea::Drag)
-        .child(
-            div()
-                .size(px(29.))
-                .rounded_lg()
-                .flex()
-                .items_center()
-                .justify_center()
-                .bg(linear_gradient(
-                    145.,
-                    linear_color_stop(rgb(0x3198ff), 0.),
-                    linear_color_stop(rgb(0x335bd9), 1.),
-                ))
-                .text_color(rgb(0xffffff))
-                .child(icon(IconName::ExternalLink, 17.)),
-        )
+        .child(crate::branding::logo(36.))
         .child(
             div()
                 .text_lg()
                 .font_weight(FontWeight::SEMIBOLD)
-                .child("DeskStream"),
+                .child(crate::branding::NAME),
         )
         .when(v.signed && !v.online, |bar| {
             bar.child(label("账号服务连接中"))

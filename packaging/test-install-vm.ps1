@@ -1,4 +1,4 @@
-# Default execution is a read-only preflight. Run the mutation pass inside a clean, disposable Windows guest.
+﻿# Default execution is a read-only preflight. Run the mutation pass inside a clean, disposable Windows guest.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Installer,
@@ -19,7 +19,7 @@ $admin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 $interactive = [Diagnostics.Process]::GetCurrentProcess().SessionId -ne 0
 $app = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'DeskStream'
 $reg = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\DeskStream.Windows.x64_is1'
-$shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'DeskStream.lnk'
+$shortcut = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'NN远程.lnk'
 $presence = Join-Path $app 'startup-status.json'
 $uninstaller = Join-Path $app 'unins000.exe'
 $serviceExe = Join-Path $app 'desk-service.exe'

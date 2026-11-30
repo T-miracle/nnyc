@@ -27,7 +27,7 @@ try {
         Start-Sleep -Milliseconds 100
     }
     [PSCustomObject]@{process='desk-client';title=$p.MainWindowTitle;childElements=$nodes.Count;accessibleNames=$names} | ConvertTo-Json -Depth 3
-    if (!$p.MainWindowTitle.Contains('DeskStream')) { throw 'Unexpected window title' }
+    if ($p.MainWindowTitle -ne 'NN远程 · 远程桌面') { throw 'Unexpected window title' }
     if ($names -notcontains '登录' -and $names -notcontains '用户名') { throw 'Login controls not found through Windows UI Automation' }
 } finally {
     if (!$p.HasExited) { [void]$p.CloseMainWindow(); if (!$p.WaitForExit(3500)) { $p.Kill(); $p.WaitForExit() } }

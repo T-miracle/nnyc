@@ -1,6 +1,8 @@
 # Windows x64 安装包
 
-安装程序将客户端、媒体进程和服务程序放入固定的 `%ProgramFiles%\DeskStream`。原生编解码 DLL 与媒体 EXE 安装在同一目录。安装程序检查 Microsoft Visual C++ x64 运行库版本，需要时运行包内经过校验的微软安装程序。开始菜单的 DeskStream 快捷方式启动图形界面。
+安装程序将客户端、媒体进程和服务程序放入固定的 `%ProgramFiles%\DeskStream`。原生编解码 DLL 与媒体 EXE 安装在同一目录。安装程序检查 Microsoft Visual C++ x64 运行库版本，需要时运行包内经过校验的微软安装程序。开始菜单的 **NN远程** 快捷方式启动图形界面。
+
+从 0.1.40 起，程序、安装器和 Windows 文件属性使用 **NN远程** 名称与用户提供的透明图标。`crates/client/assets/app-icon.png` 保留原图，运行 `./packaging/icon.ps1` 可重新生成多尺寸 Windows ICO。升级沿用原有安装标识、服务名和数据目录，安装时将原有开始菜单快捷方式替换为新名称。
 
 0.1.30 完整安装包含 Windows 被控服务、内置登录屏组件和防窥显示驱动。服务随完整安装自动启用，登录屏组件通过本机命名管道与已认证的 DeskStream 会话连接。「设置 → 检查 Windows 锁屏状态」可以检查组件身份与连通性。选择「仅主控」适用于发起连接的电脑。
 
@@ -24,7 +26,7 @@
 .\packaging\build.ps1 -Release
 ```
 
-发行版生成 `dist\DeskStream-0.1.16-windows-x64.exe` 和同名 `.sha256`。去掉 `-Release` 会生成带 `-debug` 后缀的测试安装包。已有同配置的最终二进制时可传入 `-UseExistingBinaries -BinaryDir C:\build\release`。本地生成的应用安装包未签名。
+发行版生成 `dist\NN远程-0.1.40-windows-x64.exe` 和同名 `.sha256`。去掉 `-Release` 会生成带 `-debug` 后缀的测试安装包。已有同配置的最终二进制时可传入 `-UseExistingBinaries -BinaryDir C:\build\release`。本地生成的应用安装包未签名。
 
 打包器收录指定的编解码 DLL 和许可文本，同时输出同版本 FFmpeg 对应源代码压缩包。源码包与安装程序分开分发。
 
@@ -36,8 +38,8 @@ Windows 和 Linux 发行包均带有 `THIRD-PARTY-RUST.txt` 依赖索引及 `THI
 
 ```powershell
 cargo build --locked --release -p desk-signal
-.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.16-windows-x64.exe -BinaryDir .\target\release
-.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.16-windows-x64.exe -BinaryDir .\target\release -SessionBinaryDir "$env:ProgramFiles\DeskStream" -Signal .\target\release\desk-signal.exe -Python python -Report .\target\package-session.json
+.\packaging\verify.ps1 -Installer .\dist\NN远程-0.1.40-windows-x64.exe -BinaryDir .\target\release
+.\packaging\verify.ps1 -Installer .\dist\NN远程-0.1.40-windows-x64.exe -BinaryDir .\target\release -SessionBinaryDir "$env:ProgramFiles\DeskStream" -Signal .\target\release\desk-signal.exe -Python python -Report .\target\package-session.json
 ```
 
 应用的联调模式使用隔离的键盘、剪贴板和锁屏处理。真实服务安装、重启、物理锁屏和虚拟显示器切换需要在单独的 Windows 测试机验收。
