@@ -13,8 +13,8 @@ MinVersion=10.0.17763
 PrivilegesRequired=admin
 OutputBaseFilename={#OutputName}
 OutputDir={#OutputPath}
-Compression=lzma2/fast
-SolidCompression=no
+Compression=lzma2/max
+SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\desk-client.exe
 CloseApplications=yes
@@ -26,54 +26,91 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "chinese"; MessagesFile: "{#ChineseTranslation}"
 
 [CustomMessages]
-english.HostTask=Start DeskStream Host automatically for the signed-in Windows user
-chinese.HostTask=为已登录的 Windows 用户自动启动 DeskStream 被控服务
-english.HostGroup=Optional Windows service (hosting must also be enabled in DeskStream)
-chinese.HostGroup=可选 Windows 服务（还需在 DeskStream 中启用被控）
+english.FullType=Full installation (control other PCs and host this PC)
+chinese.FullType=完整安装（主控及被控）
+english.ViewerType=Controller only
+chinese.ViewerType=仅主控
+english.Core=DeskStream desktop client
+chinese.Core=DeskStream 桌面客户端
+english.HostComponents=Privacy display driver
+chinese.HostComponents=防窥显示驱动
+english.HostRole=Allow this PC to be configured as a host
+chinese.HostRole=支持将本机配置为被控端
+english.CustomType=Custom installation
+chinese.CustomType=自定义安装
+english.ComponentIssue=Some host features need attention. Their setup results are listed below. Run the full installer on the signed-in host to repair them.
+chinese.ComponentIssue=以下被控功能需要检查。可在被控电脑登录 Windows 后重新运行完整安装包进行修复。
+english.LocalUdpTask=Allow direct UDP from the local subnet on Private and Domain networks
+chinese.LocalUdpTask=允许专用和域网络内的同子网设备通过 UDP 直连
+english.LocalUdpGroup=Media firewall (existing administrator and user rules take precedence)
+chinese.LocalUdpGroup=媒体防火墙（优先沿用此程序已有的管理员和用户规则）
 english.CheckPrivacy=Check privacy display driver
 chinese.CheckPrivacy=检测防窥驱动
 english.PrivacyPresent=Windows detected an active, independent virtual display with a verified driver catalog.
 chinese.PrivacyPresent=Windows 检测到独立启用的虚拟显示器，并已验证驱动程序目录签名。
-english.PrivacyAbsent=No eligible virtual display is currently active. Install a supported signed virtual display driver, enable its separate display in Windows, then check again in DeskStream.
-chinese.PrivacyAbsent=当前没有可用于防窥的虚拟显示器。请另行安装受支持的签名虚拟显示驱动，在 Windows 中启用其独立显示器，然后到 DeskStream 中重新检测。
+english.PrivacyAbsent=No eligible private output is active. Run the full DeskStream installer on the host to repair the driver.
+chinese.PrivacyAbsent=当前没有独立的防窥显示输出。可在被控电脑上重新运行 DeskStream 完整安装包修复驱动。
 english.PrivacyError=Windows could not check the display configuration. You can retry from DeskStream.
 chinese.PrivacyError=Windows 无法检查显示配置，可在 DeskStream 中重试。
 
+[Types]
+Name: "full"; Description: "{cm:FullType}"
+Name: "viewer"; Description: "{cm:ViewerType}"
+Name: "custom"; Description: "{cm:CustomType}"; Flags: iscustom
+
+[Components]
+Name: "core"; Description: "{cm:Core}"; Types: full viewer; Flags: fixed
+Name: "hosting"; Description: "{cm:HostRole}"; Types: full; Flags: checkablealone
+Name: "hosting\tools"; Description: "{cm:HostComponents}"; Types: full
+
 [Tasks]
-Name: "host"; Description: "{cm:HostTask}"; GroupDescription: "{cm:HostGroup}"; Flags: unchecked
+Name: "localudp"; Description: "{cm:LocalUdpTask}"; GroupDescription: "{cm:LocalUdpGroup}"; Flags: unchecked
 
 [Files]
+Source: "service.ps1"; DestName: "service-setup.ps1"; Flags: dontcopy
+Source: "{#RedistPath}"; DestName: "vc_redist.x64.exe"; Flags: dontcopy
 Source: "{#BinaryPath}\desk-client.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinaryPath}\desk-media.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BinaryPath}\desk-service.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "service.ps1"; DestDir: "{app}"; Flags: ignoreversion
-Source: "service.ps1"; DestName: "service-setup.ps1"; Flags: dontcopy
-Source: "{#RedistPath}"; DestName: "vc_redist.x64.exe"; Flags: dontcopy
+Source: "firewall.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "lock-console.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "privacy-display.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#PrivacyMedia}"; DestDir: "{app}\components\display"; Components: hosting\tools; Flags: ignoreversion
 Source: "THIRD-PARTY.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "THIRD-PARTY-WEBRTC.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "THIRD-PARTY-RUST.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "THIRD-PARTY-RUST.zip"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SdkPath}\bin\*.dll"; DestDir: "{app}\gstreamer\bin"; Flags: ignoreversion
-Source: "{#SdkPath}\bin\gst-inspect-1.0.exe"; DestDir: "{app}\gstreamer\bin"; Flags: ignoreversion
-Source: "{#SdkPath}\bin\gspawn-win64-helper*.exe"; DestDir: "{app}\gstreamer\bin"; Flags: ignoreversion
-Source: "{#SdkPath}\lib\gstreamer-1.0\*.dll"; DestDir: "{app}\gstreamer\lib\gstreamer-1.0"; Flags: ignoreversion
-Source: "{#SdkPath}\lib\gio\modules\*.dll"; DestDir: "{app}\gstreamer\lib\gio\modules"; Flags: ignoreversion
-Source: "{#SdkPath}\libexec\gstreamer-1.0\gst-plugin-scanner.exe"; DestDir: "{app}\gstreamer\libexec\gstreamer-1.0"; Flags: ignoreversion
-Source: "{#SdkPath}\etc\*"; DestDir: "{app}\gstreamer\etc"; Flags: recursesubdirs ignoreversion
-Source: "{#SdkPath}\share\licenses\*"; DestDir: "{app}\gstreamer\share\licenses"; Flags: recursesubdirs ignoreversion
-Source: "{#SdkPath}\share\gstreamer-1.0\presets\*"; DestDir: "{app}\gstreamer\share\gstreamer-1.0\presets"; Flags: recursesubdirs ignoreversion skipifsourcedoesntexist
-Source: "{#SdkPath}\share\versions.txt"; DestDir: "{app}\gstreamer\share"; Flags: ignoreversion
+Source: "{#SdkPath}\bin\avcodec-62.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SdkPath}\bin\avutil-60.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SdkPath}\bin\swscale-9.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SdkPath}\bin\libopenh264.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SdkPath}\bin\libvpl.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SdkPath}\bin\libc++.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SdkPath}\bin\libunwind.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#SdkPath}\licenses\*"; DestDir: "{app}\licenses\codecs"; Flags: ignoreversion
+Source: "codecs\build.sh"; DestDir: "{app}\licenses\codecs"; Flags: ignoreversion
+Source: "codecs\fetch.py"; DestDir: "{app}\licenses\codecs"; Flags: ignoreversion
 
 [Icons]
-Name: "{commonprograms}\DeskStream"; Filename: "{app}\desk-client.exe"; WorkingDir: "{app}"
+Name: "{commonprograms}\DeskStream"; Filename: "{app}\desk-client.exe"; WorkingDir: "{app}"; Components: hosting
+Name: "{commonprograms}\DeskStream"; Filename: "{app}\desk-client.exe"; WorkingDir: "{app}"; Parameters: "--viewer-only"; Check: not WizardIsComponentSelected('hosting')
+
+[InstallDelete]
+Type: filesandordirs; Name: "{app}\gstreamer"
 
 [UninstallDelete]
 Type: files; Name: "{app}\startup-status.json"
+Type: files; Name: "{app}\host-enrollment.json"
+Type: filesandordirs; Name: "{app}\HostRuntime"
 
 [Code]
 var
   PriorServiceRunning: Boolean;
   FinishedInstall: Boolean;
   PrivacyButton: TNewButton;
+  ComponentIssues: String;
+  SetupFailed, RebootDisplay: Boolean;
 
 procedure CheckPrivacyDisplay(Sender: TObject);
 var
@@ -106,6 +143,8 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if (CurPageID = wpFinished) and FinishedInstall and not WizardSilent then begin
+    if ComponentIssues <> '' then
+      WizardForm.FinishedLabel.Caption := CustomMessage('ComponentIssue') + #13#10 + ComponentIssues;
     PrivacyButton.SetBounds(WizardForm.FinishedLabel.Left,
       WizardForm.FinishedPage.ClientHeight - WizardForm.NextButton.Height - ScaleY(12),
       WizardForm.CalculateButtonWidth([PrivacyButton.Caption]), WizardForm.NextButton.Height);
@@ -118,6 +157,33 @@ begin
   Result := Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
     '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + Script + '" -Action ' + Action,
     '', SW_HIDE, ewWaitUntilTerminated, Status);
+end;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if SetupFailed then Result := 24 else if ComponentIssues <> '' then Result := 23 else Result := 0;
+end;
+
+function UninstallNeedRestart: Boolean;
+begin
+  Result := RebootDisplay;
+end;
+
+function NeedRestart: Boolean;
+begin
+  Result := RebootDisplay;
+end;
+
+procedure ProvisionComponent(Script, Name: String);
+var Status: Integer;
+begin
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' +
+      ExpandConstant('{app}\') + Script + '" -Action InstallHost', '', SW_HIDE, ewWaitUntilTerminated, Status) then
+    Status := 99;
+  RegWriteDWordValue(HKLM64, 'SOFTWARE\DeskStream\HostComponents', Name, Status);
+  Log(Name + ' installation result: ' + IntToStr(Status));
+  if Status <> 0 then ComponentIssues := ComponentIssues + Name + ' (' + IntToStr(Status) + ')' + #13#10;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -158,9 +224,26 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var Status: Integer; Action: String;
 begin
   if CurStep = ssPostInstall then begin
-    if WizardIsTaskSelected('host') then Action := 'Enable' else Action := 'Remove';
+    SetupFailed := True;
+    if WizardIsTaskSelected('localudp') then Action := 'LocalUdp' else Action := 'Restricted';
+    if not ServiceAction(ExpandConstant('{app}\firewall.ps1'), Action, Status) or
+        ((Status <> 0) and (Status <> 10)) then
+      RaiseException('Could not configure inbound policy for the installed DeskStream media process: ' + IntToStr(Status));
+    if Status = 10 then Log('Retained existing application firewall policy.');
+    if WizardIsComponentSelected('hosting') then Action := 'Enable' else Action := 'Remove';
     if not ServiceAction(ExpandConstant('{tmp}\service-setup.ps1'), Action, Status) or (Status <> 0) then
       RaiseException('Could not configure the DeskStreamHost Windows service: ' + IntToStr(Status));
+    if WizardIsComponentSelected('hosting\tools') then begin
+      ProvisionComponent('privacy-display.ps1', 'PrivacyDisplay');
+    end else if not WizardIsComponentSelected('hosting') then begin
+      if not ServiceAction(ExpandConstant('{app}\lock-console.ps1'), 'Remove', Status) or (Status <> 0) then
+        RaiseException('Could not remove the previous lock console.');
+      if not ServiceAction(ExpandConstant('{app}\privacy-display.ps1'), 'Remove', Status) or ((Status <> 0) and (Status <> 3010)) then
+        RaiseException('Could not remove the previous privacy display.');
+      RebootDisplay := Status = 3010;
+    end;
+    RegWriteDWordValue(HKLM64, 'SOFTWARE\DeskStream\HostComponents', 'ViewerOnly', Ord(not WizardIsComponentSelected('hosting')));
+    SetupFailed := False;
     FinishedInstall := True;
   end;
 end;
@@ -175,7 +258,19 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var Status: Integer;
 begin
-  if CurUninstallStep = usUninstall then
+  if CurUninstallStep = usUninstall then begin
+    if FileExists(ExpandConstant('{app}\privacy-display.ps1')) then
+      if not ServiceAction(ExpandConstant('{app}\privacy-display.ps1'), 'Remove', Status) or ((Status <> 0) and (Status <> 3010)) then
+        RaiseException('Could not remove the registered DeskStream privacy output.');
+    RebootDisplay := Status = 3010;
+    RegDeleteKeyIncludingSubkeys(HKLM64, 'SOFTWARE\DeskStream\HostComponents');
+    if FileExists(ExpandConstant('{app}\lock-console.ps1')) then
+      if not ServiceAction(ExpandConstant('{app}\lock-console.ps1'), 'Remove', Status) or (Status <> 0) then
+        RaiseException('Could not remove the DeskStream lock console component.');
     if not ServiceAction(ExpandConstant('{app}\service.ps1'), 'Remove', Status) or (Status <> 0) then
       RaiseException('Could not remove the DeskStreamHost Windows service.');
+    if FileExists(ExpandConstant('{app}\firewall.ps1')) then
+      if not ServiceAction(ExpandConstant('{app}\firewall.ps1'), 'Remove', Status) or (Status <> 0) then
+        RaiseException('Could not remove the DeskStream installer media firewall rules.');
+  end;
 end;

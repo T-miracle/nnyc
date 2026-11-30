@@ -1,0 +1,110 @@
+{
+  "version": "0.1.32",
+  "report": "C:/Users/Tmiracle/AppData/Local/DeskStream-Diagnostics/viewer-native032-physical-20261129-134050.jsonl",
+  "session": "60531ea1-6b27-4363-ae76-3cb0d54a73e8",
+  "peer": "d3419aa3-1b62-442e-a140-084569201bd6",
+  "path": "direct",
+  "first_locked_at": 1795930904192,
+  "first_visible_at": 1795930905204,
+  "first_picture_ms": 1012,
+  "lock_size": [
+    1920,
+    1080
+  ],
+  "locked_samples": 41,
+  "last_locked_paint_count": 150,
+  "first_ready_at": 1795930945521,
+  "recovered_frame_start": 2,
+  "recovered_frame_latest": 1351,
+  "recovered_size": [
+    1920,
+    1080
+  ],
+  "user_confirmation": "全程通过主控操作，已回到原桌面",
+  "phases": [
+    {
+      "stage": "accepted",
+      "at_ms": 1795930902338
+    },
+    {
+      "stage": "worker_prepared",
+      "at_ms": 1795930902339
+    },
+    {
+      "stage": "worker_started",
+      "at_ms": 1795930902339
+    },
+    {
+      "stage": "media_ready",
+      "at_ms": 1795930903186
+    },
+    {
+      "stage": "offer",
+      "at_ms": 1795930904085
+    },
+    {
+      "stage": "answer",
+      "at_ms": 1795930904091
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904102
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904102
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904102
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904102
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904106
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904108
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904108
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904108
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904109
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904109
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904110
+    },
+    {
+      "stage": "candidate",
+      "at_ms": 1795930904110
+    },
+    {
+      "stage": "channel_open",
+      "at_ms": 1795930904145
+    },
+    {
+      "stage": "first_frame",
+      "at_ms": 1795930945286
+    },
+    {
+      "stage": "control_ready",
+      "at_ms": 1795930945332
+    }
+  ]
+}

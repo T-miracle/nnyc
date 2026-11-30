@@ -75,7 +75,7 @@ try {
                     error_category=(RetestError $document.error); admin_error_category=(RetestError $document.admin.error)}
             }
             $media = @()
-            $encoders = @('nvd3d11h264enc','qsvh264enc','amfh264enc','mfh264enc','x264enc')
+            $encoders = @('h264_nvenc','h264_qsv','h264_amf','libopenh264','nvd3d11h264enc','qsvh264enc','amfh264enc','mfh264enc','x264enc')
             $categories = @('no-capture-encoder','capture-no-buffer','monitor-unavailable','missing-component','caps-negotiation',
                 'access-denied','audio-device','graphics-device','unclassified')
             if ($document.format -ne 1 -or $document.kind -cne 'guest-local-media-diagnostic') { throw 'Unknown media report.' }
@@ -97,7 +97,7 @@ try {
                     ready_ms=(CountValue $test.ready_ms); offer_ms=(CountValue $test.offer_ms); offers=(CountValue $test.offers)
                     elapsed_ms=(CountValue $test.elapsed_ms); stderr_lines=(CountValue $test.stderr_lines); invalid_lines=(CountValue $test.invalid_lines)
                     stop_reason=(Choice $test.stop_reason @('worker-exited','ready-and-offer','deadline','worker-io-error'))
-                    encoder=(Choice $test.encoder $encoders); source=(Choice $test.capture_source @('gdiscreencapsrc','d3d11screencapturesrc'))
+                    encoder=(Choice $test.encoder $encoders); source=(Choice $test.capture_source @('dxgi','gdi','gdiscreencapsrc','d3d11screencapturesrc'))
                     ice=$ice; errors=$errors; encoder_probe_failures=$failures}
             }
             return [ordered]@{media=$media; active_render_endpoints=(CountValue $document.active_render_endpoints)

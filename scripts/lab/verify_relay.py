@@ -4,12 +4,10 @@ from contextlib import ExitStack
 import hashlib
 import http.client
 import json
-import os
 from pathlib import Path
 import socket
 import ssl
 import sys
-import tempfile
 from urllib.parse import quote
 
 from websockets.sync.client import connect
@@ -58,28 +56,12 @@ def check(args):
     if api("GET", "/healthz") != {"status": "ok"}:
         raise RuntimeError("Invalid HTTPS health response")
     media_path = args.media.resolve(strict=True)
-    private_runtime = next((media_path.parent / name for name in ("gstreamer", "runtime")
-                           if (media_path.parent / name / "bin").is_dir()), None)
     ws = {}
     ids = {}
     grants = {}
     forwarded = {kind: 0 for kind in ("offer", "answer", "host_candidate", "viewer_candidate")}
     with ExitStack() as stack:
-        if private_runtime:
-            # desk-client normally supplies private DLL/plugin paths before starting its media worker.
-            # Use a clean plugin registry per test. Windows loads only from the bundle and the OS.
-            registry = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="desk-rtc-registry-")))
-            env = {k: v for k, v in os.environ.items() if not k.startswith(("GST_", "GSTREAMER"))}
-            windows = Path(env["SYSTEMROOT"])
-            scanner = private_runtime / "libexec/gstreamer-1.0/gst-plugin-scanner.exe"
-            if not scanner.is_file():
-                raise FileNotFoundError(scanner)
-            env.update(PATH=os.pathsep.join(map(str, [private_runtime / "bin", windows / "System32", windows])),
-                       GST_PLUGIN_SYSTEM_PATH_1_0=str(private_runtime / "lib/gstreamer-1.0"),
-                       GST_PLUGIN_PATH_1_0="", GST_REGISTRY_1_0=str(registry / "plugins.bin"),
-                       GST_PLUGIN_SCANNER_1_0=str(scanner))
-        else:
-            env = runtime_environment(args, media_path.parent)
+        env = runtime_environment(args, media_path.parent)
         for role, kind in [("host", "host"), ("viewer", "client")]:
             token = api("POST", "/api/login", dict(username="vm-lab", password=args.password_file.read_text().strip()))["token"]
             stack.callback(api, "POST", "/api/logout", None, token)
@@ -137,7 +119,8 @@ def check(args):
         event(ws["host"], "ended")
     return dict(https=True, requested_path=args.path, wss_approved_devices=2, wss_negotiation=forwarded,
                 separate_turn_usernames=True, tcp_destination="WSL NAT address override" if args.connect_address else NAME,
-                source="Windows test generators", private_runtime=bool(private_runtime),
+                source="Windows test generators",
+                private_runtime=(media_path.parent / "avcodec-62.dll").is_file(),
                 media_sha256=hashlib.sha256(media_path.read_bytes()).hexdigest(),
                 media=media, test_devices_removed=True)
 

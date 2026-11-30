@@ -1,7 +1,62 @@
-/target/
+# Build output and local tools
+target/
 /dist/
 /.local/
 /.tools/
-/.local-*.log
+
+# Runtime logs, databases, and deployment backups
+*.log
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite-journal
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
+/backup/
+/deploy/backup/
+
+# Local environment settings and private credentials
+# Generated deploy/config/ is also excluded by deploy/.gitignore.
+.env
+.env.*
+*.env
+!.env*.example
+!.env*.sample
+!.env*.template
+*.key
+*.pem
+*.pfx
+*.p12
+*.secret
+
+# Python / Node tooling caches
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+node_modules/
+
+# Editor and operating-system temporary files
+.vs/
+.idea/
 *.user
+*.suo
+*.swp
+*.swo
+*.tmp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Keep Cargo.lock, .scratch/ specifications and tickets, docs/results/,
+# vendor/ sources, and packaging/THIRD-PARTY-RUST.zip under version control.

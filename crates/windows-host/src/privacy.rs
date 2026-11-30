@@ -15,7 +15,6 @@ use std::{
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use windows_sys::Win32::{
-    Devices::Display::DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL,
     UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*},
 };
 
@@ -107,7 +106,8 @@ pub struct DisplayGuard {
     lease: Option<File>,
     saved: Option<Journal>,
     deadline: Option<Instant>,
-    finishing: bool,
+    /// A pending teardown retains its lock policy across display-restore retries.
+    pending_lock: Option<bool>,
     recovery_notice: Option<String>,
     emergency: bool,
     hotkey: Option<Hotkey>,
@@ -121,7 +121,7 @@ impl DisplayGuard {
             lease: None,
             saved: None,
             deadline: None,
-            finishing: false,
+            pending_lock: None,
             recovery_notice: None,
             emergency: false,
             hotkey: None,
@@ -173,7 +173,7 @@ impl DisplayGuard {
             serde_json::from_slice(&bytes).context("cannot read desktop recovery journal")?;
         ensure!(journal.version == 1, "unknown recovery journal version");
         self.saved = Some(journal);
-        self.finishing = true;
+        self.pending_lock = Some(true);
         Ok(())
     }
 
@@ -184,7 +184,7 @@ impl DisplayGuard {
             .as_ref()
             .is_some_and(|j| j.generation == expected)
         {
-            self.finish()?;
+            self.finish(true)?;
         }
         Ok(())
     }
@@ -216,7 +216,7 @@ impl DisplayGuard {
                 return Ok(());
             }
             self.emergency = true;
-            self.finishing = true;
+            self.pending_lock = Some(true);
             bail!("session recovery process exited");
         }
         match launch(&self.path, &self.saved.as_ref().unwrap().generation) {
@@ -237,7 +237,10 @@ impl DisplayGuard {
     fn record_session(&mut self) -> Result<()> {
         self.lease()?;
         self.recover_orphan()?;
-        ensure!(!self.finishing, "previous session recovery is pending");
+        ensure!(
+            self.pending_lock.is_none(),
+            "previous session recovery is pending"
+        );
         if self.saved.is_none() {
             self.saved = Some(Journal {
                 version: 1,
@@ -280,7 +283,8 @@ impl DisplayGuard {
     }
 
     pub fn privacy(&mut self, id: &str) -> Result<()> {
-        ensure!(interactive_desktop(), "desktop is protected");
+        ensure!(crate::desktop_state() == crate::DesktopState::Interactive || crate::desktop_state().native_console(),
+            "privacy requires the owner's active physical console");
         ensure!(!self.privacy_active(), "privacy is already active");
         let active = Config::active()?;
         let desired = Snapshot::capture(&active)?.private_route(id)?;
@@ -300,7 +304,7 @@ impl DisplayGuard {
         }
         self.hotkey = Some(shortcut);
         if let Err(error) = desired.restore().and_then(|_| self.verify_privacy()) {
-            self.finishing = true;
+            self.pending_lock = Some(true);
             self.emergency = true;
             return Err(error.context("privacy activation failed; lock and recovery pending"));
         }
@@ -317,7 +321,7 @@ impl DisplayGuard {
 
     fn disable_with(&mut self, restore: impl FnOnce(&Snapshot) -> Result<()>) -> Result<()> {
         ensure!(
-            !self.finishing && self.deadline.is_none(),
+            self.pending_lock.is_none() && self.deadline.is_none(),
             "session is disconnected or closing"
         );
         let journal = self.saved.as_ref().context("no live session")?;
@@ -328,14 +332,14 @@ impl DisplayGuard {
             .context("missing recovery topology")?;
         if let Err(error) = restore(original) {
             self.emergency = true;
-            self.finishing = true;
+            self.pending_lock = Some(true);
             return Err(error.context("display reveal failed; recovery pending"));
         }
         let private_target = self.saved.as_mut().unwrap().private_target.take();
         if let Err(error) = self.persist() {
             self.saved.as_mut().unwrap().private_target = private_target;
             self.emergency = true;
-            self.finishing = true;
+            self.pending_lock = Some(true);
             return Err(error.context("cannot commit display reveal; recovery pending"));
         }
         self.hotkey = None;
@@ -360,12 +364,12 @@ impl DisplayGuard {
     }
 
     pub fn recovery_pending(&self) -> bool {
-        self.finishing
+        self.pending_lock.is_some()
     }
 
     /// Check actual target identity and physical-path count, including mirrored targets.
     pub fn verify_privacy(&self) -> Result<()> {
-        ensure!(!self.finishing, "session is closing");
+        ensure!(self.pending_lock.is_none(), "session is closing");
         let expected = self
             .saved
             .as_ref()
@@ -376,7 +380,7 @@ impl DisplayGuard {
             bail!("privacy requires precisely one active target");
         };
         ensure!(
-            path.targetInfo.outputTechnology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL
+            crate::topology::virtual_output(path)
                 && target_name(path)?.0.eq_ignore_ascii_case(expected),
             "selected virtual output is no longer isolated"
         );
@@ -394,7 +398,7 @@ impl DisplayGuard {
             .take()
             .is_some_and(|deadline| Instant::now() >= deadline)
         {
-            self.finishing = true;
+            self.pending_lock = Some(true);
         }
     }
 
@@ -404,7 +408,7 @@ impl DisplayGuard {
 
     pub fn tick(&mut self) -> Result<()> {
         self.recover_orphan()?;
-        if !self.finishing && self.saved.is_some() {
+        if self.pending_lock.is_none() && self.saved.is_some() {
             let watcher_lost = self.watchdog.as_mut().is_none_or(|w| !w.alive());
             let privacy_failed = self.privacy_active()
                 && (self
@@ -414,44 +418,53 @@ impl DisplayGuard {
                     || self.verify_privacy().is_err());
             if watcher_lost || privacy_failed {
                 self.emergency = true;
-                self.finishing = true;
+                self.pending_lock = Some(true);
             }
         }
         if self.deadline.is_some_and(|d| Instant::now() >= d) {
-            self.finishing = true;
+            self.pending_lock = Some(true);
         }
-        if self.finishing {
-            self.finish()?;
+        if let Some(lock) = self.pending_lock {
+            self.finish(lock)?;
         }
         Ok(())
     }
 
-    /// Explicit session close always confirms the Windows lock, even for a normal visible desktop.
-    pub fn finish(&mut self) -> Result<()> {
-        self.finish_with(lock_confirmed, |snapshot, _| snapshot.recover_locked())
+    /// A normal close follows the host preference. Privacy and crash recovery
+    /// confirm the Windows lock before revealing any physical output.
+    pub fn finish(&mut self, lock_requested: bool) -> Result<()> {
+        self.finish_with(lock_requested, lock_confirmed, Snapshot::recover)
     }
 
     fn finish_with(
         &mut self,
+        lock_requested: bool,
         lock: impl FnOnce() -> Result<()>,
         restore: impl FnOnce(&Snapshot, bool) -> Result<Option<String>>,
     ) -> Result<()> {
         self.recover_orphan()?;
         if self.saved.is_none() {
-            self.finishing = false;
+            self.pending_lock = None;
             self.deadline = None;
             return Ok(());
         }
-        self.finishing = true;
-        lock()?;
-        self.apply_saved(true, restore)
+        let require_lock = lock_requested
+            || self.privacy_active()
+            || self.pending_lock == Some(true)
+            || self.deadline.is_some_and(|until| Instant::now() >= until);
+        self.pending_lock = Some(require_lock);
+        self.deadline = None;
+        if require_lock {
+            lock()?;
+        }
+        self.apply_saved(require_lock, restore)
     }
 
     /// Restore temporary modes. Restoring a private session always goes through the lock interlock.
     pub fn restore(&mut self) -> Result<()> {
         self.recover_orphan()?;
-        if self.finishing || self.privacy_active() {
-            return self.finish();
+        if self.pending_lock.is_some() || self.privacy_active() {
+            return self.finish(self.pending_lock.unwrap_or(true));
         }
         if let Some(j) = self.saved.as_mut()
             && let Some(s) = j.topology.as_ref()
@@ -489,7 +502,7 @@ impl DisplayGuard {
             fs::remove_file(&self.path)?;
         }
         self.saved = None;
-        self.finishing = false;
+        self.pending_lock = None;
         self.deadline = None;
         self.disarm_session_helpers();
         self.lease = None;
@@ -500,6 +513,67 @@ impl DisplayGuard {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn closing_an_ordinary_session_restores_its_mode_without_locking() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("display.json");
+        let mut guard = DisplayGuard::new(path.clone());
+        guard.record_session()?;
+        guard.saved.as_mut().unwrap().topology = Some(Snapshot(vec![]));
+        guard.finish_with(
+            false,
+            || panic!("closing a normal desktop must leave Windows unlocked by default"),
+            |_, locked| {
+                assert!(!locked);
+                Ok(None)
+            },
+        )?;
+        assert!(!path.exists() && !guard.recovery_pending());
+        Ok(())
+    }
+
+    #[test]
+    fn private_and_orphaned_sessions_lock_even_when_the_exit_setting_is_off() -> Result<()> {
+        for orphaned in [false, true] {
+            let dir = tempfile::tempdir()?;
+            let path = dir.path().join("display.json");
+            let mut guard = DisplayGuard::new(path.clone());
+            guard.record_session()?;
+            guard.saved.as_mut().unwrap().topology = Some(Snapshot(vec![]));
+            if orphaned {
+                guard.persist()?;
+                drop(guard);
+                guard = DisplayGuard::new(path.clone());
+            } else {
+                guard.saved.as_mut().unwrap().private_target = Some("private display".into());
+            }
+            assert!(
+                guard
+                    .finish_with(
+                        false,
+                        || bail!("lock not confirmed"),
+                        |_, _| panic!("early reveal")
+                    )
+                    .is_err()
+            );
+            assert!(path.exists());
+            let confirmed = std::cell::Cell::new(false);
+            guard.finish_with(
+                false,
+                || {
+                    confirmed.set(true);
+                    Ok(())
+                },
+                |_, locked| {
+                    assert!(confirmed.get() && locked);
+                    Ok(None)
+                },
+            )?;
+            assert!(!path.exists());
+        }
+        Ok(())
+    }
 
     fn fixture_watcher(marker: &Path) -> Result<crate::watchdog::Watchdog> {
         let mut command = std::process::Command::new("powershell.exe");
@@ -529,11 +603,15 @@ mod tests {
         }
         assert!(
             guard
-                .finish_with(|| bail!("lock unconfirmed"), |_, _| panic!("early reveal"))
+                .finish_with(
+                    true,
+                    || bail!("lock unconfirmed"),
+                    |_, _| panic!("early reveal")
+                )
                 .is_err()
         );
         assert!(guard.watchdog.as_mut().unwrap().alive() && !result.exists());
-        guard.finish_with(|| Ok(()), |_, _| Ok(None)).unwrap();
+        guard.finish_with(true, || Ok(()), |_, _| Ok(None)).unwrap();
         assert_eq!(fs::read_to_string(result).unwrap(), "68");
         assert!(!path.exists() && guard.watchdog.is_none());
     }
@@ -568,6 +646,7 @@ mod tests {
         j.topology = Some(Snapshot(vec![]));
         guard
             .finish_with(
+                true,
                 || Ok(()),
                 |_, locked| {
                     assert!(locked);
@@ -617,6 +696,7 @@ mod tests {
         assert!(
             guard
                 .finish_with(
+                    true,
                     || bail!("lock unconfirmed"),
                     |_, _| panic!("must not restore")
                 )
@@ -627,6 +707,7 @@ mod tests {
         assert!(
             guard
                 .finish_with(
+                    true,
                     || {
                         locked.set(true);
                         Ok(())
@@ -639,7 +720,7 @@ mod tests {
                 .is_err()
         );
         assert!(path.exists() && guard.recovery_pending());
-        guard.finish_with(|| Ok(()), |_, _| Ok(None)).unwrap();
+        guard.finish_with(true, || Ok(()), |_, _| Ok(None)).unwrap();
         assert!(!path.exists() && !guard.recovery_pending());
     }
 

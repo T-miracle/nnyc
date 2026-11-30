@@ -17,11 +17,40 @@ use crate::{read_wide, wide};
 pub enum DesktopState {
     Interactive,
     Locked,
+    SignIn,
+    SecureDesktop,
     InactiveSession,
     ProtectedOrUnavailable,
 }
 
+impl DesktopState {
+    /// Desktop transitions eligible for the installed console helper, never normal user capture.
+    pub fn native_console(self) -> bool {
+        matches!(self, Self::Locked | Self::SignIn | Self::SecureDesktop)
+    }
+}
+
 const ACTIVE: WTS_CONNECTSTATE_CLASS = WTSActive;
+/// Identify the Windows account running this host, including when it has several DeskStream profiles.
+pub fn current_user_sid() -> Result<String> {
+    use windows_sys::Win32::{Foundation::LocalFree, Security::{Authorization::ConvertSidToStringSidW, GetTokenInformation, TOKEN_QUERY, TOKEN_USER, TokenUser}};
+    unsafe {
+        let mut token = ptr::null_mut();
+        ensure!(OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token) != 0, "无法查询 Windows 用户身份");
+        let mut buffer = [0usize; 64];
+        let mut used = 0;
+        let ok = GetTokenInformation(token, TokenUser, buffer.as_mut_ptr().cast(), size_of_val(&buffer) as u32, &mut used);
+        CloseHandle(token);
+        ensure!(ok != 0 && used as usize >= size_of::<TOKEN_USER>(), "无法读取 Windows 用户身份");
+        let mut result = ptr::null_mut();
+        ensure!(ConvertSidToStringSidW((*buffer.as_ptr().cast::<TOKEN_USER>()).User.Sid, &mut result) != 0, "无法读取用户 SID");
+        let mut len = 0;
+        while *result.add(len) != 0 { len += 1; }
+        let sid = String::from_utf16_lossy(std::slice::from_raw_parts(result, len));
+        LocalFree(result.cast());
+        Ok(sid)
+    }
+}
 fn classify(
     console: bool,
     state: Option<(WTS_CONNECTSTATE_CLASS, i32)>,
@@ -50,8 +79,9 @@ pub fn desktop_state() -> DesktopState {
     unsafe {
         let console = current_console();
         let desktop = OpenInputDesktop(0, 0, DESKTOP_READOBJECTS);
-        let default_desktop = if desktop.is_null() {
-            false
+        let denied = desktop.is_null() && io::Error::last_os_error().raw_os_error() == Some(5);
+        let name = if desktop.is_null() {
+            String::new()
         } else {
             let mut name = [0u16; 128];
             let mut written = 0;
@@ -63,10 +93,52 @@ pub fn desktop_state() -> DesktopState {
                 &mut written,
             );
             CloseDesktop(desktop);
-            ok != 0 && read_wide(&name).eq_ignore_ascii_case("default")
+            if ok != 0 { read_wide(&name) } else { String::new() }
         };
-        classify(console, session_state().ok(), default_desktop)
+        let state = session_state().ok();
+        let authenticated = console_username(WTSGetActiveConsoleSessionId()).ok().map(|s| !s.is_empty());
+        classify_native(console, state, &name, denied, authenticated)
     }
+}
+
+fn classify_native(console: bool, state: Option<(WTS_CONNECTSTATE_CLASS, i32)>, name: &str, denied: bool, authenticated: Option<bool>) -> DesktopState {
+    if !console { return DesktopState::InactiveSession; }
+    if name.eq_ignore_ascii_case("winlogon") && authenticated == Some(false) {
+        return DesktopState::SignIn;
+    }
+    if authenticated == Some(true) && state == Some((WTSActive, 1))
+        && (name.eq_ignore_ascii_case("winlogon") || denied) {
+        return DesktopState::SecureDesktop;
+    }
+    classify(console, state, name.eq_ignore_ascii_case("default"))
+}
+
+/// Empty means Windows has a sign-in session with no authenticated user. Query failure is distinct.
+pub fn console_username(session: u32) -> Result<String> {
+    unsafe {
+        let mut data = ptr::null_mut();
+        let mut bytes = 0;
+        ensure!(WTSQuerySessionInformationW(ptr::null_mut(), session, WTSUserName, &mut data, &mut bytes) != 0,
+            "Windows console user query failed");
+        let result = if data.is_null() || bytes < 2 { String::new() } else {
+            read_wide(std::slice::from_raw_parts(data, (bytes / 2) as usize))
+        };
+        WTSFreeMemory(data.cast());
+        Ok(result)
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn native_desktops_do_not_authorize_an_unlocked_default_desktop() {
+    let classify = |console, state, name, denied, user| classify_native(console, Some(state), name, denied, Some(user));
+    assert_eq!(classify(true, (WTSConnected, 0), "Winlogon", false, false), DesktopState::SignIn);
+    assert_eq!(classify(true, (WTSActive, 0), "Default", false, true), DesktopState::Locked);
+    assert_eq!(classify(true, (WTSActive, 1), "Winlogon", false, true), DesktopState::SecureDesktop);
+    assert_eq!(classify(true, (WTSActive, 1), "", true, true), DesktopState::SecureDesktop);
+    assert_eq!(classify(true, (WTSActive, 1), "Default", false, true), DesktopState::Interactive);
+    assert!(!classify(false, (WTSActive, 0), "Winlogon", false, false).native_console());
+    assert!(!classify(true, (WTSActive, 1), "Other", false, true).native_console());
 }
 
 pub fn interactive_desktop() -> bool {

@@ -1,4 +1,4 @@
-//! Windows adapters run only inside an enrolled user's interactive session.
+//! Windows adapters and the installed service's local console component.
 #![cfg(windows)]
 
 mod display;
@@ -6,16 +6,24 @@ mod driver;
 mod input;
 mod privacy;
 mod session;
+mod session_events;
 mod topology;
 mod watchdog;
 #[doc(hidden)]
+pub mod protected_file;
+pub mod host_enrollment;
+pub mod console;
+#[doc(hidden)]
 pub use watchdog::watch_display;
 
-pub use display::{Mode, Monitor, modes, monitors};
+pub use display::{Mode, Monitor, console_display_bounds, console_mode_bounds, console_provider_bounds, modes, monitors, wake_display};
+pub use driver::remove_builtin_display;
+pub use clipboard_win::seq_num as clipboard_revision;
 pub use input::{InputState, clipboard_get, clipboard_set};
 pub use privacy::DisplayGuard;
-pub use session::{DesktopState, desktop_state, interactive_desktop, service_stop_requested};
-pub use topology::{has_privacy_display, privacy_display_report};
+pub use session::{DesktopState, console_username, current_user_sid, desktop_state, interactive_desktop, service_stop_requested};
+pub use session_events::ConsoleNotifications;
+pub use topology::{has_builtin_display_target, has_privacy_display, privacy_display_report};
 
 /// Resolve the installer-owned directory using Windows' Known Folder API in either process role.
 pub fn installed_directory() -> anyhow::Result<std::path::PathBuf> {

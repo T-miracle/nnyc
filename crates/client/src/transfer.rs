@@ -3,6 +3,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::VecDeque,
     fs::{self, File},
     io::{Read, Write},
     path::{Path, PathBuf},
@@ -61,12 +62,33 @@ struct Stream<F> {
     file: F,
     hash: Sha256,
 }
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct FileProgress {
+    pub sending: bool,
+    pub name: String,
+    pub bytes: u64,
+    pub total: u64,
+}
+
+impl<F> Stream<F> {
+    fn progress(&self, sending: bool) -> FileProgress {
+        FileProgress {
+            sending,
+            name: self.name.clone(),
+            bytes: self.offset,
+            total: self.size,
+        }
+    }
+}
+
 pub struct Files {
     inbox: PathBuf,
     sending: Option<Stream<File>>,
     receiving: Option<Stream<NamedTempFile>>,
     pub status: String,
     finish_sent: bool,
+    pending: VecDeque<PathBuf>,
+    pub completed: VecDeque<String>,
 }
 
 fn safe_name(name: &str) -> bool {
@@ -130,6 +152,61 @@ impl Files {
             receiving: None,
             status: String::new(),
             finish_sent: false,
+            pending: Default::default(),
+            completed: Default::default(),
+        }
+    }
+    pub fn progress(&self) -> Vec<FileProgress> {
+        self.sending
+            .iter()
+            .map(|s| s.progress(true))
+            .chain(self.receiving.iter().map(|s| s.progress(false)))
+            .collect()
+    }
+    pub fn pending_names(&self) -> Vec<String> {
+        self.pending
+            .iter()
+            .filter_map(|p| p.file_name())
+            .map(|n| n.to_string_lossy().into_owned())
+            .collect()
+    }
+    fn record_done(&mut self) {
+        self.completed.push_front(self.status.clone());
+        self.completed.truncate(12);
+    }
+    /// A batch shares the current authorized connection. Open each source only when its turn starts.
+    pub fn enqueue(&mut self, paths: Vec<PathBuf>) -> Result<Option<Wire>> {
+        ensure!(
+            !paths.is_empty() && paths.len() + self.pending.len() <= 128,
+            "单次队列最多 128 个文件"
+        );
+        for path in &paths {
+            ensure!(
+                path.is_file()
+                    && path
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(safe_name),
+                "请拖入可在 Windows 接收的普通文件"
+            );
+        }
+        self.pending.extend(paths);
+        self.start_next()
+    }
+    fn start_next(&mut self) -> Result<Option<Wire>> {
+        if self.sending.is_some() {
+            return Ok(None);
+        }
+        let Some(path) = self.pending.pop_front() else {
+            return Ok(None);
+        };
+        match self.offer(&path) {
+            Ok(offer) => Ok(Some(offer)),
+            Err(error) => {
+                self.pending.clear();
+                self.status = format!("发送队列已停止：{error}");
+                Err(error)
+            }
         }
     }
     /// Stop-and-wait puts at most one file chunk in the control connection's queue.
@@ -161,12 +238,14 @@ impl Files {
     pub fn cancel(&mut self, id: Uuid) {
         if self.sending.as_ref().is_some_and(|s| s.id == id) {
             self.sending = None;
+            self.pending.clear();
         }
         if self.receiving.as_ref().is_some_and(|s| s.id == id) {
             self.receiving = None;
         }
     }
     pub fn cancel_all(&mut self) -> Vec<Wire> {
+        self.pending.clear();
         self.sending
             .take()
             .map(|s| s.id)
@@ -291,6 +370,7 @@ impl Files {
                     match temp.persist_noclobber(self.inbox.join(&name)) {
                         Ok(_) => {
                             self.status = format!("已接收 {name}");
+                            self.record_done();
                             return Ok(Some(Wire::Done { id }));
                         }
                         Err(e) if e.error.kind() == std::io::ErrorKind::AlreadyExists => {
@@ -307,7 +387,8 @@ impl Files {
                     "未知完成通知"
                 );
                 self.status = format!("已发送 {}", self.sending.take().unwrap().name);
-                Ok(None)
+                self.record_done();
+                self.start_next()
             }
             Wire::Cancel { .. } => {
                 self.cancel(id);
@@ -315,5 +396,38 @@ impl Files {
                 Ok(None)
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod queue_tests {
+    use super::*;
+
+    #[test]
+    fn invalid_batch_and_cancellation_leave_no_files_waiting() {
+        let tmp = tempfile::tempdir().unwrap();
+        let first = tmp.path().join("first.bin");
+        let second = tmp.path().join("second.bin");
+        for path in [&first, &second] {
+            fs::write(path, b"batch").unwrap();
+        }
+        let mut files = Files::new(tmp.path().join("inbox"));
+        assert!(
+            files
+                .enqueue(vec![first.clone(), tmp.path().to_owned()])
+                .is_err()
+        );
+        assert!(files.progress().is_empty() && files.pending_names().is_empty());
+        let offer = files
+            .enqueue(vec![first.clone(), second.clone()])
+            .unwrap()
+            .unwrap();
+        assert_eq!(files.pending_names(), ["second.bin"]);
+        files.handle(Wire::Cancel { id: offer.id() }).unwrap();
+        assert!(files.progress().is_empty() && files.pending_names().is_empty());
+        let next = files.enqueue(vec![second, first]).unwrap().unwrap();
+        assert_eq!(files.cancel_all()[0].id(), next.id());
+        assert!(files.progress().is_empty() && files.pending_names().is_empty());
+        assert!(files.completed.is_empty());
     }
 }

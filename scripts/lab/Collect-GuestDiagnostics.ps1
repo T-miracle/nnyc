@@ -1,10 +1,13 @@
 # Local diagnostic only. The isolated media workers receive no remote SDP, ICE server or inputs.
-[CmdletBinding()]
-param([Parameter(Mandatory)][string]$OutputDirectory)
+[CmdletBinding(DefaultParameterSetName='Guest')]
+param(
+    [Parameter(Mandatory,ParameterSetName='Guest')][string]$OutputDirectory,
+    [Parameter(Mandatory,ParameterSetName='Library')][switch]$LibraryOnly
+)
 $ErrorActionPreference = 'Stop'
 
 function Get-ErrorCategory([string]$Text) {
-    if ($Text -match 'No usable H.264 capture path') { return 'no-capture-encoder' }
+    if ($Text -match 'No H\.264 encoder produced an IDR|No usable H.264 capture path') { return 'no-capture-encoder' }
     if ($Text -match 'No video buffer|without producing a buffer') { return 'capture-no-buffer' }
     if ($Text -match 'no longer attached|No monitors|no display|monitor index') { return 'monitor-unavailable' }
     if ($Text -match 'Failed to create|no element|Could not create|not found|not available') { return 'missing-component' }
@@ -18,7 +21,7 @@ function Get-ErrorCategory([string]$Text) {
 function Read-MediaLine($Result, [string]$Stream, [string]$Line, [long]$AtMs) {
     if ($Stream -eq 'stderr') {
         $Result.stderr_lines++
-        if ($Line -match 'Capture probe (nvd3d11h264enc|qsvh264enc|amfh264enc|mfh264enc|x264enc) failed:') {
+        if ($Line -match '^(h264_nvenc|h264_qsv|h264_amf|libopenh264):') {
             $Result.encoder_probe_failures[$Matches[1]] = Get-ErrorCategory $Line
         }
         return
@@ -28,8 +31,8 @@ function Read-MediaLine($Result, [string]$Stream, [string]$Line, [long]$AtMs) {
         'ready' {
             $Result.ready = $true
             if ($null -eq $Result.ready_ms) { $Result.ready_ms = $AtMs }
-            if ($event.encoder -in @('nvd3d11h264enc','qsvh264enc','amfh264enc','mfh264enc','x264enc')) { $Result.encoder = $event.encoder }
-            if ($event.capture_source -in @('d3d11screencapturesrc','gdiscreencapsrc')) { $Result.capture_source = $event.capture_source }
+            if ($event.encoder -in @('h264_nvenc','h264_qsv','h264_amf','libopenh264','nvd3d11h264enc','qsvh264enc','amfh264enc','mfh264enc','x264enc')) { $Result.encoder = $event.encoder }
+            if ($event.capture_source -in @('dxgi','gdi','d3d11screencapturesrc','gdiscreencapsrc')) { $Result.capture_source = $event.capture_source }
         }
         'sdp' {
             if ($event.kind -eq 'offer' -and $event.sdp -match '(?m)^v=0\s*$') {
@@ -48,7 +51,8 @@ function Read-MediaLine($Result, [string]$Stream, [string]$Line, [long]$AtMs) {
     }
 }
 
-function Test-MediaStartup([string]$App, [bool]$Software, [string]$Device) {
+function Test-MediaStartup([string]$App, [bool]$Software, [string]$Device,
+        [int]$TimeoutMs=34000, [string]$Profile, [switch]$Synthetic) {
     $r = [ordered]@{ forced_software=$Software; ready=$false; ready_ms=$null; offer_ms=$null; first_ice_ms=$null; encoder=$null; capture_source=$null; offers=0
         ice=@{host=0;srflx=0;prflx=0;relay=0;other=0}; audio_states=@{playing=0;reconnecting=0}
         errors=@{}; encoder_probe_failures=@{}; stderr_lines=0; invalid_lines=0; stop_reason='worker-exited'; exit_code=$null; elapsed_ms=0 }
@@ -62,10 +66,6 @@ function Test-MediaStartup([string]$App, [bool]$Software, [string]$Device) {
     $wireUtf8 = [Text.UTF8Encoding]::new($false)
     $start.StandardOutputEncoding = $wireUtf8
     $start.StandardErrorEncoding = $wireUtf8
-    $runtime = Join-Path $App 'gstreamer'
-    $start.EnvironmentVariables['PATH'] = (Join-Path $runtime 'bin') + ';' + $env:PATH
-    $start.EnvironmentVariables['GST_PLUGIN_SYSTEM_PATH_1_0'] = Join-Path $runtime 'lib\gstreamer-1.0'
-    $start.EnvironmentVariables['GST_PLUGIN_SCANNER_1_0'] = Join-Path $runtime 'libexec\gstreamer-1.0\gst-plugin-scanner.exe'
     $process = [Diagnostics.Process]::new()
     $process.StartInfo = $start
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -77,11 +77,12 @@ function Test-MediaStartup([string]$App, [bool]$Software, [string]$Device) {
         $writer.AutoFlush = $true
         $readers = @{stdout=$process.StandardOutput; stderr=$process.StandardError}
         $reads = @{stdout=$readers.stdout.ReadLineAsync(); stderr=$readers.stderr.ReadLineAsync()}
-        $init = @{type='init';profile='balanced';force_software=$Software;test_source=$false;headless=$false;ice_servers=@();device=$Device}
-        if ($Software) { $init.profile='low' }
+        if (!$Profile) { $Profile=if ($Software) { 'low' } else { 'balanced' } }
+        $init = @{type='init';profile=$Profile;force_software=$Software;test_source=$Synthetic.IsPresent;headless=$false;ice_servers=@()}
+        if ($Device) { $init.device=$Device }
         $writer.WriteLine(($init | ConvertTo-Json -Compress))
         $readyAt = $null
-        while ($reads.Count -gt 0 -and $clock.ElapsedMilliseconds -lt 34000) {
+        while ($reads.Count -gt 0 -and $clock.ElapsedMilliseconds -lt $TimeoutMs) {
             foreach ($key in @('stdout','stderr')) {
                 # Drain both streams fairly, even if one source logs continuously.
                 for ($i = 0; $i -lt 40 -and $reads.ContainsKey($key) -and $reads[$key].IsCompleted; $i++) {
@@ -98,7 +99,7 @@ function Test-MediaStartup([string]$App, [bool]$Software, [string]$Device) {
             }
             if ($reads.Count) { Start-Sleep -Milliseconds 20 }
         }
-        if ($clock.ElapsedMilliseconds -ge 34000) { $r.stop_reason='deadline' }
+        if ($clock.ElapsedMilliseconds -ge $TimeoutMs) { $r.stop_reason='deadline' }
     } catch {
         $r.stop_reason = 'worker-io-error'
         $r.errors[(Get-ErrorCategory $_.Exception.Message)] = 1
@@ -140,10 +141,10 @@ function Read-GuiEvidence([string]$Dir) {
             }
             foreach ($key in @('secure','control_ready')) { if ($source.$key -is [bool]) { $row[$key]=$source.$key } }
             if ($source.path -in @('lan','direct','relay','unknown','pending')) { $row.path=$source.path }
-            if ($source.decoder -in @('d3d11h264dec','avdec_h264','mfh264dec')) { $row.decoder=$source.decoder }
+            if ($source.decoder -in @('d3d11va_h264','ffmpeg_h264','d3d11h264dec','avdec_h264','mfh264dec')) { $row.decoder=$source.decoder }
             $video=$source.host_video
-            if ($null -ne $video -and $video.encoder -in @('nvd3d11h264enc','qsvh264enc','amfh264enc','mfh264enc','x264enc') -and
-                    $video.capture_source -in @('d3d11screencapturesrc','gdiscreencapsrc') -and $video.compatibility -is [bool]) {
+            if ($null -ne $video -and $video.encoder -in @('h264_nvenc','h264_qsv','h264_amf','libopenh264','nvd3d11h264enc','qsvh264enc','amfh264enc','mfh264enc','x264enc') -and
+                    $video.capture_source -in @('dxgi','gdi','d3d11screencapturesrc','gdiscreencapsrc') -and $video.compatibility -is [bool]) {
                 $row.host_video=@{encoder=$video.encoder;capture_source=$video.capture_source;compatibility=$video.compatibility}
             }
             $rows += $row
@@ -152,6 +153,8 @@ function Read-GuiEvidence([string]$Dir) {
     }
 }
 
+# Library consumers run only the media worker and do not enter the Hyper-V workflow.
+if ($LibraryOnly) { return }
 if (![Environment]::Is64BitProcess -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0) { throw 'Use the signed-in guest desktop.' }
 $vm = Get-CimInstance Win32_ComputerSystem
 if ($vm.Manufacturer -ne 'Microsoft Corporation' -or $vm.Model -ne 'Virtual Machine') { throw 'This test requires the Hyper-V guest.' }
@@ -166,7 +169,7 @@ $dir = Get-Item -LiteralPath $OutputDirectory
 if (!$dir.PSIsContainer -or $dir.FullName -notmatch '^[a-z]:\\' -or [IO.DriveInfo]::new($dir.Root.Name).VolumeLabel -cne 'DSTREAMTEST') {
     throw 'Select an existing directory on the writable DSTREAMTEST evidence disk.'
 }
-foreach ($file in @('desk-media.exe','gstreamer\bin\gstreamer-1.0-0.dll')) {
+foreach ($file in @('desk-media.exe','avcodec-62.dll','avutil-60.dll','swscale-9.dll','libopenh264.dll','libvpl.dll')) {
     if (!(Test-Path -LiteralPath (Join-Path $app $file) -PathType Leaf)) { throw 'Installed media runtime missing.' }
 }
 Add-Type -AssemblyName System.Windows.Forms

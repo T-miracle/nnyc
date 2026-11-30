@@ -1,8 +1,16 @@
-use anyhow::{Result, bail, ensure};
-use std::{collections::BTreeSet, mem::size_of};
-use windows_sys::Win32::UI::Input::KeyboardAndMouse::*;
+use anyhow::{Context, Result, bail, ensure};
+use std::{collections::BTreeSet, mem::size_of, ptr};
+use windows_sys::Win32::{
+    Foundation::RECT,
+    Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW},
+    UI::{
+        HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetThreadDpiAwarenessContext},
+        Input::KeyboardAndMouse::*,
+        WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId},
+    },
+};
 
-use crate::{Monitor, interactive_desktop, monitors};
+use crate::interactive_desktop;
 
 fn allowed() -> Result<()> {
     ensure!(
@@ -26,11 +34,25 @@ fn key_input(vk: u16, down: bool, extended: bool) -> INPUT {
     if extended {
         flags |= KEYEVENTF_EXTENDEDKEY;
     }
+    // Use the destination application's layout for OEM keys. A zero thread ID selects
+    // the calling thread's layout when there is no foreground window.
+    let mapped = unsafe {
+        let thread = GetWindowThreadProcessId(GetForegroundWindow(), ptr::null_mut());
+        MapVirtualKeyExW(u32::from(vk), MAPVK_VK_TO_VSC_EX, GetKeyboardLayout(thread))
+    };
+    let scan = match mapped {
+        // Pause uses an E1 sequence. The legacy SysRq mapping (54) is not the
+        // extended Print Screen make code. Leave these cases to the virtual-key path.
+        _ if vk == VK_PAUSE || (vk == VK_SNAPSHOT && extended && mapped == 0x54) => 0,
+        0x01..=0xff | 0xe001..=0xe0ff => (mapped & 0xff) as u16,
+        _ => 0,
+    };
     INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
             ki: KEYBDINPUT {
                 wVk: vk,
+                wScan: scan,
                 dwFlags: flags,
                 ..Default::default()
             },
@@ -38,8 +60,8 @@ fn key_input(vk: u16, down: bool, extended: bool) -> INPUT {
     }
 }
 
-fn mouse(flags: MOUSE_EVENT_FLAGS, dx: i32, dy: i32, data: u32) -> Result<()> {
-    submit(INPUT {
+fn mouse_input(flags: MOUSE_EVENT_FLAGS, dx: i32, dy: i32, data: u32) -> INPUT {
+    INPUT {
         r#type: INPUT_MOUSE,
         Anonymous: INPUT_0 {
             mi: MOUSEINPUT {
@@ -50,7 +72,7 @@ fn mouse(flags: MOUSE_EVENT_FLAGS, dx: i32, dy: i32, data: u32) -> Result<()> {
                 ..Default::default()
             },
         },
-    })
+    }
 }
 
 fn button_flags(name: &str, down: bool) -> Result<(u32, u32)> {
@@ -85,37 +107,120 @@ fn absolute_axis(
     Ok((((pixel * 2 + 1) * 32768 / width).clamp(0, 65535)) as i32)
 }
 
-fn absolute_point(all: &[Monitor], id: &str, x: f64, y: f64) -> Result<(i32, i32)> {
-    let m = all
-        .iter()
-        .find(|m| m.id == id)
-        .ok_or_else(|| anyhow::anyhow!("monitor no longer active"))?;
-    let bounds = all
-        .iter()
-        .fold([i64::MAX, i64::MAX, i64::MIN, i64::MIN], |b, m| {
-            let (x, y) = (i64::from(m.x), i64::from(m.y));
-            [
-                b[0].min(x),
-                b[1].min(y),
-                b[2].max(x + i64::from(m.width)),
-                b[3].max(y + i64::from(m.height)),
-            ]
-        });
+/// Look up only the live GDI rectangles needed by SendInput. Re-querying each time
+/// handles hotplug and resolution changes without fetching target names or modes.
+fn absolute_point(id: &str, x: f64, y: f64) -> Result<(i32, i32)> {
+    struct Geometry<'a> {
+        id: &'a str,
+        selected: Option<RECT>,
+        desktop: RECT,
+    }
+    unsafe extern "system" fn visit(
+        monitor: HMONITOR,
+        _: HDC,
+        rect: *mut RECT,
+        data: isize,
+    ) -> i32 {
+        // EnumDisplayMonitors calls synchronously with a valid rectangle and our stack context.
+        let (query, rect) = unsafe { (&mut *(data as *mut Geometry), *rect) };
+        query.desktop.left = query.desktop.left.min(rect.left);
+        query.desktop.top = query.desktop.top.min(rect.top);
+        query.desktop.right = query.desktop.right.max(rect.right);
+        query.desktop.bottom = query.desktop.bottom.max(rect.bottom);
+        if query.selected.is_none() {
+            let mut info = MONITORINFOEXW::default();
+            info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
+            if unsafe { GetMonitorInfoW(monitor, &mut info.monitorInfo) } == 0 {
+                return 0;
+            }
+            if info
+                .szDevice
+                .iter()
+                .copied()
+                .take_while(|v| *v != 0)
+                .eq(query.id.encode_utf16())
+            {
+                query.selected = Some(rect);
+            }
+        }
+        1
+    }
+    let mut query = Geometry {
+        id,
+        selected: None,
+        desktop: RECT {
+            left: i32::MAX,
+            top: i32::MAX,
+            right: i32::MIN,
+            bottom: i32::MIN,
+        },
+    };
+    // The client may run headless on a Tokio thread with a DPI-unaware default.
+    // Match the physical pixels used by the capture pipeline and restore the caller.
+    let enumerated = unsafe {
+        let previous = SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+        ensure!(
+            !previous.is_null(),
+            "physical display coordinates unavailable"
+        );
+        let result = EnumDisplayMonitors(
+            ptr::null_mut(),
+            ptr::null(),
+            Some(visit),
+            &mut query as *mut _ as isize,
+        );
+        SetThreadDpiAwarenessContext(previous);
+        result
+    };
+    ensure!(enumerated != 0, "monitor enumeration failed");
+    let selected = query.selected.context("monitor no longer active")?;
+    let desktop = query.desktop;
     Ok((
-        absolute_axis(x, m.x, m.width, bounds[0], bounds[2])?,
-        absolute_axis(y, m.y, m.height, bounds[1], bounds[3])?,
+        absolute_axis(
+            x,
+            selected.left,
+            (i64::from(selected.right) - i64::from(selected.left)).try_into()?,
+            desktop.left.into(),
+            desktop.right.into(),
+        )?,
+        absolute_axis(
+            y,
+            selected.top,
+            (i64::from(selected.bottom) - i64::from(selected.top)).try_into()?,
+            desktop.top.into(),
+            desktop.bottom.into(),
+        )?,
     ))
 }
 
 /// Held presses belong to exactly one authorized controller. Retry blocked releases on desktop return.
-#[derive(Default)]
 pub struct InputState {
     keys: BTreeSet<(u16, bool)>,
     buttons: BTreeSet<String>,
     pending_release: bool,
+    inject: fn(INPUT) -> Result<()>,
+}
+
+impl Default for InputState {
+    fn default() -> Self {
+        Self {
+            keys: BTreeSet::new(),
+            buttons: BTreeSet::new(),
+            pending_release: false,
+            inject: submit,
+        }
+    }
 }
 
 impl InputState {
+    fn inject_transition(&mut self, event: INPUT, down: bool) -> Result<()> {
+        let result = (self.inject)(event);
+        if !down && result.is_err() {
+            self.defer_release_all();
+        }
+        result
+    }
+
     pub fn key(&mut self, vk: u16, down: bool) -> Result<()> {
         let extended =
             matches!(vk,0x21..=0x28 | 0x2c..=0x2e | 0x5b..=0x5d | 0x6f | 0x90 | 0xa3 | 0xa5);
@@ -129,7 +234,7 @@ impl InputState {
         if !down && !self.keys.contains(&(vk, extended)) {
             return Ok(());
         }
-        submit(key_input(vk, down, extended))?;
+        self.inject_transition(key_input(vk, down, extended), down)?;
         if down {
             self.keys.insert((vk, extended));
         } else {
@@ -140,13 +245,13 @@ impl InputState {
 
     pub fn pointer(&mut self, id: &str, x: f64, y: f64) -> Result<()> {
         ensure!(!self.pending_release, "pending input release");
-        let (dx, dy) = absolute_point(&monitors()?, id, x, y)?;
-        mouse(
+        let (dx, dy) = absolute_point(id, x, y)?;
+        (self.inject)(mouse_input(
             MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK,
             dx,
             dy,
             0,
-        )
+        ))
     }
 
     pub fn button(&mut self, name: &str, down: bool) -> Result<()> {
@@ -155,7 +260,7 @@ impl InputState {
         if down == self.buttons.contains(name) {
             return Ok(());
         }
-        mouse(flags, 0, 0, data)?;
+        self.inject_transition(mouse_input(flags, 0, 0, data), down)?;
         if down {
             self.buttons.insert(name.to_owned());
         } else {
@@ -168,12 +273,18 @@ impl InputState {
     pub fn wheel(&mut self, dx: i32, dy: i32) -> Result<()> {
         ensure!(!self.pending_release, "pending input release");
         if dx != 0 {
-            mouse(MOUSEEVENTF_HWHEEL, 0, 0, dx as u32)?;
+            (self.inject)(mouse_input(MOUSEEVENTF_HWHEEL, 0, 0, dx as u32))?;
         }
         if dy != 0 {
-            mouse(MOUSEEVENTF_WHEEL, 0, 0, dy as u32)?;
+            (self.inject)(mouse_input(MOUSEEVENTF_WHEEL, 0, 0, dy as u32))?;
         }
         Ok(())
+    }
+
+    /// An early desktop or authorization check rejected a release. Only inputs
+    /// already pressed by this controller need cleanup when injection is safe.
+    pub fn defer_release_all(&mut self) {
+        self.pending_release = !self.keys.is_empty() || !self.buttons.is_empty();
     }
 
     /// Retry only releases blocked during a secure desktop or integrity transition.
@@ -283,24 +394,34 @@ pub fn clipboard_set(value: &str) -> Result<()> {
     write_native_clipboard(value, allowed)
 }
 #[cfg(test)]
+mod pointer_bench;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn native_input_encodes_extended_keys_and_all_five_mouse_buttons() {
-        for (vk, extended) in [
-            (VK_RETURN, false),
-            (VK_RETURN, true),
-            (VK_LCONTROL, false),
-            (VK_RCONTROL, true),
-            (VK_LMENU, false),
-            (VK_RMENU, true),
+        for (vk, extended, scan) in [
+            (VK_F8, false, 0x42),
+            (VK_RETURN, false, 0x1c),
+            (VK_RETURN, true, 0x1c),
+            (VK_LSHIFT, false, 0x2a),
+            (VK_RSHIFT, false, 0x36),
+            (VK_LCONTROL, false, 0x1d),
+            (VK_RCONTROL, true, 0x1d),
+            (VK_LMENU, false, 0x38),
+            (VK_RMENU, true, 0x38),
+            (VK_PAUSE, false, 0),
+            (VK_PACKET, false, 0),
         ] {
             for down in [true, false] {
                 let input = key_input(vk, down, extended);
                 assert_eq!(input.r#type, INPUT_KEYBOARD);
                 let key = unsafe { input.Anonymous.ki };
                 assert_eq!(key.wVk, vk);
+                assert_eq!(key.wScan, scan);
+                assert_eq!(key.dwFlags & (KEYEVENTF_SCANCODE | KEYEVENTF_UNICODE), 0);
                 assert_eq!(key.dwFlags & KEYEVENTF_EXTENDEDKEY != 0, extended);
                 assert_eq!(key.dwFlags & KEYEVENTF_KEYUP != 0, !down);
             }
@@ -330,6 +451,97 @@ mod tests {
         assert!(input.wheel(1, 0).is_err());
         input.retry_release().unwrap();
         assert!(!input.pending_release);
+    }
+
+    #[test]
+    fn failed_ups_block_drag_until_owned_inputs_are_released() {
+        for release_button in [true, false] {
+            let mut input = InputState {
+                inject: |_| Ok(()),
+                ..Default::default()
+            };
+            input.key_extended(VK_LCONTROL, true, false).unwrap();
+            input.button("left", true).unwrap();
+            input.inject = |_| bail!("fixture refused injection");
+            let rejected = if release_button {
+                input.button("left", false)
+            } else {
+                input.key_extended(VK_LCONTROL, false, false)
+            };
+            assert!(rejected.is_err());
+            assert!(
+                input.pending_release,
+                "the rejected up must schedule cleanup"
+            );
+            assert!(
+                input
+                    .pointer("fixture", 0.25, 0.75)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("pending")
+            );
+            assert!(
+                input
+                    .button("right", true)
+                    .unwrap_err()
+                    .to_string()
+                    .contains("pending")
+            );
+            input.inject = |evt| {
+                if evt.r#type == INPUT_MOUSE {
+                    bail!("fixture still refuses mouse up");
+                }
+                assert_eq!(unsafe { evt.Anonymous.ki }.dwFlags, KEYEVENTF_KEYUP);
+                Ok(())
+            };
+            assert!(input.retry_release().is_err());
+            assert!(input.keys.is_empty());
+            assert!(input.buttons.contains("left") && input.pending_release);
+            input.inject = |evt| {
+                assert_eq!(evt.r#type, INPUT_MOUSE);
+                assert_eq!(unsafe { evt.Anonymous.mi }.dwFlags, MOUSEEVENTF_LEFTUP);
+                Ok(())
+            };
+            input.retry_release().unwrap();
+            assert!(input.buttons.is_empty() && !input.pending_release);
+            input.inject = |_| panic!("successful releases must not be repeated");
+            input.retry_release().unwrap();
+        }
+    }
+
+    #[test]
+    fn rejected_down_and_unknown_up_create_no_pending_release() {
+        let mut input = InputState {
+            inject: |_| bail!("fixture refused injection"),
+            ..Default::default()
+        };
+        assert!(input.button("left", true).is_err());
+        assert!(input.key(VK_F8, true).is_err());
+        input.inject = |_| panic!("unowned releases must not reach the desktop");
+        input.key(VK_F8, false).unwrap();
+        input.button("left", false).unwrap();
+        input.defer_release_all();
+        input.retry_release().unwrap();
+        assert!(input.keys.is_empty() && input.buttons.is_empty() && !input.pending_release);
+    }
+
+    #[test]
+    fn release_rejected_before_injection_can_be_deferred_without_os_io() {
+        let mut input = InputState {
+            inject: |_| Ok(()),
+            ..Default::default()
+        };
+        input.button("left", true).unwrap();
+        input.inject = |_| panic!("the release must be deferred while the desktop is protected");
+        input.defer_release_all();
+        assert!(input.pending_release && input.buttons.contains("left"));
+        input.inject = |event| {
+            assert_eq!(event.r#type, INPUT_MOUSE);
+            assert_eq!(unsafe { event.Anonymous.mi }.dwFlags, MOUSEEVENTF_LEFTUP);
+            Ok(())
+        };
+        input.retry_release().unwrap();
+        assert!(input.buttons.is_empty() && !input.pending_release);
     }
 
     #[test]

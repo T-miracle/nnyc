@@ -1,0 +1,72 @@
+{
+  "samples": 597,
+  "sessions": 1,
+  "counter_resets": 0,
+  "from_ms": 1795966924419,
+  "until_ms": 1795967524631,
+  "first_frames": 10841,
+  "last_frames": 45946,
+  "longest_no_new_frame_ms": 0,
+  "longest_sample_gap_ms": 1017,
+  "average_fps": 58.49249278714513,
+  "maximum_stall_ms": 1500,
+  "displayed_fps": 58.48766769074927,
+  "minimum_fps": 58,
+  "result": "PASS",
+  "overall_acceptance": "INCOMPLETE: intermittent stalls remain; remote dragging needs manual confirmation",
+  "version": "0.1.38",
+  "elapsed_ms": 600212,
+  "scene": "Foreground TestUFO animation plus local viewer move/resize and remote input checks",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "path": "direct",
+  "capture_source": "wgc",
+  "encoder": "h264_qsv",
+  "decoder": "d3d11va_h264",
+  "requested": {
+    "max_fps": 60,
+    "max_kbps": 30000
+  },
+  "encoder_bitrate_range_kbps": [
+    30000,
+    30000
+  ],
+  "encoder_gpu_input": false,
+  "gpu_fallback": [
+    3,
+    -1313558101
+  ],
+  "capture_adapter": [
+    4318,
+    8092
+  ],
+  "encoder_readback_bytes": 3110400,
+  "conversion_error": null,
+  "decoded_fps": 59.22074200449175,
+  "encoded_fps": 59.17075966491839,
+  "capture_mean_ms": 0.32750974282148515,
+  "encode_mean_ms": 11.490457388887855,
+  "encode_sample_p95_ms": 11.766349152542372,
+  "decode_mean_ms": 0.2159533090694259,
+  "max_present_gap_ms": 255.2662,
+  "present_gap_p95_sample_median_ms": 29.7676,
+  "present_gap_p95_sample_max_ms": 255.2662,
+  "per_report_fps_p05": 56.59607382113854,
+  "per_report_fps_min": 5.943615887879631,
+  "rtt_median_ms": 1.0,
+  "rtt_sample_p95_ms": 30.0616,
+  "video_mean_kbps": 29805.22614514382,
+  "damaged_chains": 0,
+  "lost_packets": 441,
+  "encoder_restarts": 0,
+  "backpressure_skips": 0,
+  "limitations": [
+    "Present counter is not an optical count of unique source frames.",
+    "One-second reports can establish long-stall continuity; short jitter is reported separately.",
+    "RTT is data-channel RTT, not key-to-photon latency. Physical input P95 was not measured.",
+    "This run is 1080p on the current direct path, not the original public-network 4K acceptance run.",
+    "Automated remote title-bar dragging did not move the browser; manual confirmation is pending."
+  ]
+}

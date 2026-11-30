@@ -1,0 +1,4 @@
+CidrBlock,Protocol,Port,Action,FirewallRuleDescription
+0.0.0.0/0,UDP,3478,ACCEPT,DeskStream STUN TURN
+0.0.0.0/0,TCP,3478,ACCEPT,DeskStream TURN over TCP
+0.0.0.0/0,UDP,49160-49200,ACCEPT,DeskStream TURN relay media

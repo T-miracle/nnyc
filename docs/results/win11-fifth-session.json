@@ -1,0 +1,128 @@
+{
+  "date_local": "2026-11-25",
+  "guest_device_name": "TEST-NANA",
+  "guest_local_probe": {
+    "sequence": "Interactive pre-upgrade media diagnostics recorded by Start-GuestRetest.cmd before the installer phase.",
+    "installed_client_version_before_run": "0.1.1",
+    "active_render_endpoints": 0,
+    "graphics_adapter_count": 1,
+    "media": [
+      {
+        "forced_software": false,
+        "ready": false,
+        "offers": 0,
+        "elapsed_ms": 34598,
+        "stderr_lines": 0,
+        "invalid_lines": 0,
+        "stop_reason": "deadline",
+        "ice": {
+          "host": 0,
+          "srflx": 0,
+          "prflx": 0,
+          "relay": 0,
+          "other": 0
+        },
+        "ready_ms": null,
+        "offer_ms": null,
+        "encoder": null,
+        "source": null
+      },
+      {
+        "forced_software": true,
+        "ready": false,
+        "offers": 0,
+        "elapsed_ms": 34604,
+        "stderr_lines": 0,
+        "invalid_lines": 0,
+        "stop_reason": "deadline",
+        "ice": {
+          "host": 0,
+          "srflx": 0,
+          "prflx": 0,
+          "relay": 0,
+          "other": 0
+        },
+        "ready_ms": null,
+        "offer_ms": null,
+        "encoder": null,
+        "source": null
+      }
+    ]
+  },
+  "post_upgrade_guest": {
+    "source": "PowerShell Direct",
+    "observed_utc": "2026-11-25T04:51:06.1589067Z",
+    "vm_id": "150328ad-2c16-45ec-ba73-5889f5adcc4e",
+    "binary_version": "0.1.2",
+    "registered_version": "0.1.2",
+    "service": "Running",
+    "retest_status": "failed",
+    "options_verified": false,
+    "admin_verified_version": "0.1.2",
+    "service_restored": true,
+    "retest_error_category": "other",
+    "admin_error_category": null
+  },
+  "live_session": {
+    "id": "d2174fc0-54de-440e-899d-c692819320df",
+    "controller_entry": "0.1.2 diagnostic console, viewer-only, release media runtime",
+    "controller_relay_only": false,
+    "connection_requested_utc": "2026-11-25T04:54:40.024609+00:00",
+    "ended_observed_utc": "2026-11-25T04:55:40.092178+00:00",
+    "elapsed_ms": 60068,
+    "first_session_poll_utc": "2026-11-25T04:54:40.525358+00:00",
+    "last_session_poll_utc": "2026-11-25T04:55:39.591620+00:00",
+    "session_polls": 119,
+    "polls_with_media_counters": 112,
+    "recorded_viewer_events": [
+      {
+        "direction": "local",
+        "stage": "media_ready",
+        "observed_utc": "2026-11-25T04:54:43.017+00:00"
+      }
+    ],
+    "recorded_wss_offers_received": 0,
+    "recorded_wss_answers_sent": 0,
+    "recorded_remote_candidates_received": 0,
+    "recorded_local_candidates_sent": 0,
+    "selected_paths": [
+      "unknown"
+    ],
+    "decoder": [
+      "d3d11h264dec"
+    ],
+    "max_received_packets": 0,
+    "max_decoded_frames": 0,
+    "max_presented_frames": 0,
+    "channel_ever_open": false,
+    "control_ever_ready": false,
+    "live_guest_encoder": null,
+    "live_guest_source": null,
+    "turn": {
+      "window_start": "2026-11-25T12:54:40.025+08:00",
+      "window_end": "2026-11-25T12:55:40.092+08:00",
+      "samples_including_bracketing": 64,
+      "samples_strictly_within_window": 62,
+      "first": "2026-11-25T12:54:39.400+08:00",
+      "last": "2026-11-25T12:55:40.600+08:00",
+      "max_sample_interval_seconds": 1.0,
+      "tcp_established_peak": 0,
+      "udp_relay_range_bound_peak": 0,
+      "udp_turnserver_peak": 0
+    }
+  },
+  "post_session_media_startup_probe": {
+    "source": "PowerShell Direct",
+    "guest_binary_version": "0.1.2",
+    "completed_utc": "2026-11-25T04:57:56.3256042Z",
+    "guest": {
+      "usage_without_arguments": { "state": "exited", "elapsed_ms": 37, "exit_code": 1, "expected_usage_verified": true },
+      "viewer_close_before_init": { "state": "timeout", "timeout_seconds": 12, "elapsed_ms": 12775, "expected_ipc_reply_observed": false },
+      "bundled_gst_inspect_exists_x264enc": { "state": "timeout", "timeout_seconds": 6, "elapsed_ms": 9450, "factory_exists": null },
+      "in_memory_h264_pipeline": { "state": "timeout", "timeout_seconds": 14, "elapsed_ms": 14783, "frames_requested": 8, "frames_observed": null }
+    },
+    "physical_host_control": { "binary_version": "0.1.1", "in_memory_h264_frames_requested": 8, "in_memory_h264_frames_observed": 8 },
+    "scope": "The standalone probes ran outside the live session. No specific plugin or blocking function was identified."
+  },
+  "scope": "Missing plugin names, timings, and administrative error details remain unknown. WSS counts are events recorded at the controller. Guest signal transmission in the live session was not instrumented. TURN socket counts are periodic samples."
+}

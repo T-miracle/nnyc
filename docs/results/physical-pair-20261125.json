@@ -1,0 +1,155 @@
+{
+  "date": "2026-11-25",
+  "viewer_first_connection": {
+    "report_sha256": "4d48be5654bdcb697c523a8b74ffc53e4f04826dc0570917c7cff28efa5312a8",
+    "source": "Installed viewer GUI on the physical controller, 0.1.1",
+    "samples": 55,
+    "sample_span_ms": 54498,
+    "paths": [
+      "unknown"
+    ],
+    "max": {
+      "width": 0,
+      "height": 0,
+      "packets_received": 0,
+      "decoded_frames": 0,
+      "frames": 0,
+      "audio_buffers": 0
+    },
+    "control_ready_samples": 0,
+    "handshake_events": 0
+  },
+  "host_isolated_media_check": {
+    "source": "host-media-20261125-162758-985940f0.json",
+    "host": "TMIRACLE",
+    "profile": "720p30",
+    "checks": [
+      {
+        "capture_source": "d3d11screencapturesrc",
+        "encoder": "qsvh264enc",
+        "ready": true,
+        "offers": 1,
+        "ready_ms": 21686,
+        "offer_ms": 22277,
+        "elapsed_ms": 23522,
+        "stop_reason": "ready-and-offer",
+        "exit_code": 0,
+        "encoder_probe_failures": {},
+        "errors": {},
+        "mode": "auto",
+        "ready_to_offer_ms": 591
+      },
+      {
+        "capture_source": "gdiscreencapsrc",
+        "encoder": "x264enc",
+        "ready": true,
+        "offers": 1,
+        "ready_ms": 255,
+        "offer_ms": 1299,
+        "elapsed_ms": 2433,
+        "stop_reason": "ready-and-offer",
+        "exit_code": 0,
+        "encoder_probe_failures": {},
+        "errors": {},
+        "mode": "software",
+        "ready_to_offer_ms": 1044
+      }
+    ],
+    "peer_connected": false,
+    "source_sha256": "c7e8116f16dc7ad6fe20991e405f3c2b07c412e710b5b044622b8f237d05fa8f",
+    "media_worker_sha256": "3423f1f712283554dcb30555e74bfe3a2e77150394517e65f2d9de3e1f56ba37",
+    "auto_minus_software_ready_ms": 21431,
+    "scope": "Two sequential local launches on the primary desktop with system loopback audio and no configured STUN/TURN or remote peer. Automatic D3D11 capture and QSV ran first, GDI capture and x264 second. The measurements include process and pipeline initialization; order, warm-up and capture backend confound encoder-only attribution.",
+    "paired_run_worker_sha256": "d21e8e847cee904b0ee2597f4a6071515c4c4066184d374cf2dda9a9e20c64e2"
+  },
+  "physical_end_to_end": "Diagnostic GUI on two physical computers displayed the remote desktop over public TURN; the reason for the earlier zero-frame session is undetermined.",
+  "diagnostic_viewer_connection": {
+    "client": "foreground phase-enabled release build, two physical Windows endpoints",
+    "session_id": "4f6898f6-566c-4f54-9273-1fe968fac33d",
+    "start_utc": "2026-11-25T08:40:08.428000+00:00",
+    "capture": {
+      "capture_source": "d3d11screencapturesrc",
+      "encoder": "qsvh264enc",
+      "compatibility": false
+    },
+    "viewer_decoder": "d3d11h264dec",
+    "size": [
+      1280,
+      720
+    ],
+    "events_seconds_from_viewer_acceptance": {
+      "received/accepted": 0.0,
+      "local/worker_started": 0.009,
+      "local/media_ready": 0.571,
+      "received/offer": 16.744,
+      "sent/answer": 17.091,
+      "local/channel_open": 19.273,
+      "first_positive_presentation_sample_s": 19.73,
+      "first_control_ready_sample_s": 20.734
+    },
+    "phase_event_counts_through_measurement": {
+      "received/accepted": 1,
+      "local/worker_started": 1,
+      "local/media_ready": 1,
+      "received/candidate": 17,
+      "received/offer": 1,
+      "sent/candidate": 38,
+      "sent/answer": 1,
+      "local/channel_open": 1
+    },
+    "measurement": {
+      "definition": "First positive viewer presentation sample through first sample at least 60 seconds later.",
+      "duration_s": 60.333,
+      "samples": 61,
+      "path_counts": {
+        "relay": 61
+      },
+      "first_presented": 18,
+      "last_presented": 1148,
+      "deltas": {
+        "frames": 1130,
+        "decoded_frames": 1130,
+        "packets_received": 20093,
+        "packets_lost": 172,
+        "audio_buffers": 5943,
+        "non_silent_audio_buffers": 0
+      },
+      "presented_fps": 18.73,
+      "rtp_loss_pct": 0.85,
+      "rtt_median_ms": 34.1
+    },
+    "scope": "The first positive sample bounds first presentation time. No keyboard or file test was initiated in this measurement. Both endpoints' source files are kept separate."
+  },
+  "paired_diagnostic_timing": {
+    "session_id": "4f6898f6-566c-4f54-9273-1fe968fac33d",
+    "matched_by": "Session ID, host/viewer roles and reciprocal device/peer IDs",
+    "source_host_report": "Host-20261125-163810-c6f6b7c1.jsonl",
+    "source_host_sha256": "af14cac3e7adc827cc9de22fe961674d985837d6833355ba3a050166ecb4f948",
+    "source_viewer_report": "Viewer-20261125-163318-cf683f7c.jsonl",
+    "host_phases_s_from_local_acceptance": {
+      "received/accepted": 0.0,
+      "local/guard_armed": 0.133,
+      "local/monitor_selected": 0.135,
+      "local/worker_started": 0.169,
+      "local/media_ready": 16.083,
+      "sent/offer": 16.726,
+      "received/answer": 17.107,
+      "local/channel_open": 19.243
+    },
+    "same_device_elapsed_ms": {
+      "host_worker_started_to_media_ready": 15914,
+      "host_media_ready_to_offer_written": 643,
+      "host_offer_written_to_answer_received": 381,
+      "viewer_offer_received_to_answer_written": 347
+    },
+    "selected_paths": {
+      "host": [
+        "relay"
+      ],
+      "viewer": [
+        "relay"
+      ]
+    },
+    "interpretation": "The longest observed pre-frame interval was on the host between worker start and media ready. Totals include worker launch and native pipeline startup; no substage timings are present. No cross-machine timestamps were subtracted to estimate one-way network delay."
+  }
+}

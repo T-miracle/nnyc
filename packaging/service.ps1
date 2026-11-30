@@ -32,7 +32,7 @@ if ($Action -eq 'Enable') {
             BinaryPathName = $quotedBinary
             DisplayName = 'DeskStream Host'
             StartupType = 'Automatic'
-            Description = 'Starts the owner-enabled DeskStream host in the signed-in Windows console session.'
+            Description = 'Runs the DeskStream Windows console component and the owner-enabled desktop host.'
         }
         New-Service @details | Out-Null
     } else {

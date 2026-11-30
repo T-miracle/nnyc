@@ -1,5 +1,6 @@
 /// Quality preference is the upper bound. Measured loss/RTT can lower it without resizing the desktop.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Quality {
     Low,
     Balanced,
@@ -65,10 +66,10 @@ impl AdaptiveQuality {
         received: u64,
         lost: u64,
         rtt: Option<f64>,
-        relay: bool,
+        low_only: bool,
     ) -> Option<Quality> {
         let last = self.previous.replace((received, lost));
-        let next = if relay {
+        let next = if low_only {
             Quality::Low
         } else {
             let (r, l) = last?;

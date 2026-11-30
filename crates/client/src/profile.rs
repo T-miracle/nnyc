@@ -10,6 +10,9 @@ use url::Url;
 #[derive(Serialize, Deserialize, Clone)]
 #[serde(default)]
 pub struct Settings {
+    /// Set only after checking the installed SYSTEM service role; never loaded from a user profile.
+    #[serde(skip)]
+    pub prelogin: bool,
     pub server: String,
     pub name: String,
     pub user: String,
@@ -18,12 +21,18 @@ pub struct Settings {
     pub secret: String,
     pub allow: bool,
     pub privacy: bool,
+    pub lock_on_session_end: bool,
     pub relay: bool,
     pub force_software: bool,
+    pub show_connection_overlay: bool,
+    pub last_controlled: Option<String>,
+    pub device_quality: std::collections::BTreeMap<String, desk_client::quality::Quality>,
+    pub device_limits: std::collections::BTreeMap<String, desk_stream_settings::VideoLimits>,
 }
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            prelogin: false,
             server: "http://127.0.0.1:8787".into(),
             name: std::env::var("COMPUTERNAME").unwrap_or_else(|_| "Windows PC".into()),
             user: String::new(),
@@ -32,8 +41,13 @@ impl Default for Settings {
             secret: String::new(),
             allow: false,
             privacy: false,
+            lock_on_session_end: false,
             relay: false,
             force_software: false,
+            show_connection_overlay: true,
+            last_controlled: None,
+            device_quality: Default::default(),
+            device_limits: Default::default(),
         }
     }
 }
@@ -60,7 +74,7 @@ pub fn server_url(value: &str) -> Result<String> {
     Ok(url.to_string().trim_end_matches('/').into())
 }
 #[cfg(windows)]
-fn protect(input: &[u8], encrypt: bool) -> Result<Vec<u8>> {
+pub(crate) fn protect(input: &[u8], encrypt: bool) -> Result<Vec<u8>> {
     use windows_sys::Win32::{Foundation::LocalFree, Security::Cryptography::*};
     let src = CRYPT_INTEGER_BLOB {
         cbData: input.len().try_into()?,
@@ -123,4 +137,20 @@ pub fn default_dir() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir)
         .join("DeskStream")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn old_profile_shows_overlay_and_hidden_setting_survives_restart() -> Result<()> {
+        let mut settings: Settings = serde_json::from_str(r#"{"name":"old-profile"}"#)?;
+        assert!(settings.show_connection_overlay);
+        settings.show_connection_overlay = false;
+        let dir = tempfile::tempdir()?;
+        settings.save(dir.path())?;
+        assert!(!Settings::load(dir.path())?.show_connection_overlay);
+        Ok(())
+    }
 }

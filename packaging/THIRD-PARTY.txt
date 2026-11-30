@@ -1,17 +1,19 @@
-DeskStream for Windows x64 includes a private GStreamer 1.28.9 runtime built by the
-GStreamer project. The program dynamically loads replaceable GStreamer libraries
-and plugins. Component versions and their original license texts are installed in
-gstreamer\share\versions.txt and gstreamer\share\licenses\.
+DeskStream for Windows uses FFmpeg 8.1.3 (LGPL-2.1-or-later), OpenH264 2.7.0
+(BSD-2-Clause), the Intel oneVPL 2.17.0 dispatcher (MIT), NVIDIA codec headers
+and AMD AMF headers. The runtime DLLs are dynamically linked and replaceable.
+See licenses/codecs for upstream terms and the source download/build recipes.
+The matching FFmpeg source is distributed alongside this installer as
+DeskStream-<version>-codec-source.tar.xz. FFmpeg upstream: https://ffmpeg.org/
+Microsoft Visual C++ Redistributable and Google WebRTC retain their own licenses.
+WebRTC notices: THIRD-PARTY-WEBRTC.txt. Rust notices: THIRD-PARTY-RUST.zip.
 
-Official binary package, checksums and signatures:
-https://gstreamer.freedesktop.org/data/pkg/windows/1.28.9/msvc/
-GStreamer sources and packaging recipes for this build:
-https://gstreamer.freedesktop.org/src/
-https://gitlab.freedesktop.org/gstreamer/cerbero/-/tree/1.28.9
+DeskStream patches reactor-webrtc-sys 0.32.0 to request unordered, zero-retransmit
+SCTP delivery for its versioned KCP data channel and reserve an application
+m-line before selecting the active channel. Upstream revision is
+84a00e840ed49e3536d691a119125a7bcdec4872. The binding license and notices are
+in the Rust dependency catalog.
 
-The Microsoft Visual C++ x64 Redistributable included in the GStreamer installer
-is installed as a shared prerequisite when needed. Its Microsoft license applies.
-Virtual display drivers are distributed by their respective publishers.
-
-The Rust dependency catalog is in THIRD-PARTY-RUST.txt. The accompanying
-THIRD-PARTY-RUST.zip contains upstream license texts and notices.
+The full installer includes USB Mobile Monitor Virtual Display 2.0.0.1,
+copyright 2014-2021 Amyuni Technologies Inc., as the original usbmmidd_v2.zip.
+The vendor's License.txt is included unchanged in components/display/usbmmidd_v2.zip.
+The vendor license permits advertisement prompts. https://www.amyuni.com/

@@ -1,28 +1,11 @@
 //! A JSON-escaped clipboard record can exceed SCTP's negotiated message size.
 //! Short input and file records stay on the single-message fast path.
 use anyhow::{Context, Result, ensure};
-use gst::glib;
-use gst_webrtc::WebRTCDataChannel;
 use serde_json::Value;
 
 /// Two one-byte fields (index and count) precede every piece of a large record.
-const CHUNK: usize = 24 * 1024;
-const MAX: usize = 1024 * 1024;
-
-/// Send the encoded application body as ordered, individually bounded SCTP messages.
-pub fn send(channel: &WebRTCDataChannel, payload: &Value) -> Result<()> {
-    let bytes = serde_json::to_vec(payload)?;
-    ensure!(bytes.len() <= MAX, "Data message exceeds 1 MiB");
-    let pieces = bytes.chunks(CHUNK);
-    let total = u8::try_from(pieces.len())?;
-    for (idx, piece) in pieces.enumerate() {
-        let mut packet = Vec::with_capacity(2 + piece.len());
-        packet.extend_from_slice(&[idx as u8, total]);
-        packet.extend_from_slice(piece);
-        channel.send_data_full(Some(&glib::Bytes::from_owned(packet)))?;
-    }
-    Ok(())
-}
+pub const CHUNK: usize = 24 * 1024;
+pub const MAX: usize = 1024 * 1024;
 
 /// A reliable ordered channel carries at most one unfinished large record per sender.
 #[derive(Default)]

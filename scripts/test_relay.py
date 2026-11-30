@@ -80,6 +80,8 @@ def windows_test(args):
                        "--report", str(args.report.resolve())]
                 if args.signal:
                     run += ["--signal", str(args.signal.resolve())]
+                if args.check_connection_stats:
+                    run.append("--check-connection-stats")
                 subprocess.run(run, check=True)
             finally:
                 relay.stdin.close()
@@ -91,6 +93,7 @@ if __name__ == "__main__":
     parser.add_argument("--bin-dir", type=Path, default=ROOT / "target/release")
     parser.add_argument("--report", type=Path, default=ROOT / "target/acceptance/session-relay-release.json")
     parser.add_argument("--signal", type=Path, help="separate Windows signaling test binary")
+    parser.add_argument("--check-connection-stats", action="store_true", help="Check the viewer's TURN measurements")
     parser.add_argument("--turnserver", help="path to the coturn executable inside WSL")
     parser.add_argument("--library-dir", help="WSL library directory for a separately extracted coturn")
     options = parser.parse_args()

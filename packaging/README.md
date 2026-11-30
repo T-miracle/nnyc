@@ -1,33 +1,48 @@
 # Windows x64 安装包
 
-安装程序将客户端、媒体进程和服务程序放入固定的 `%ProgramFiles%\DeskStream`。GStreamer MSVC x64 1.28.9 随应用安装到 `gstreamer` 子目录。安装程序检查 Microsoft Visual C++ x64 运行库版本，需要时运行包内经过校验的微软安装程序。开始菜单的 DeskStream 快捷方式启动图形界面。
+安装程序将客户端、媒体进程和服务程序放入固定的 `%ProgramFiles%\DeskStream`。原生编解码 DLL 与媒体 EXE 安装在同一目录。安装程序检查 Microsoft Visual C++ x64 运行库版本，需要时运行包内经过校验的微软安装程序。开始菜单的 DeskStream 快捷方式启动图形界面。
 
-默认关闭后台服务选项。勾选后，安装程序注册并启动 `DeskStreamHost`，在已登录的控制台用户会话内运行被控程序。用户还需登录 DeskStream、绑定设备并启用被控。卸载时先停止并移除本安装注册的服务。防窥需要用户另行安装受支持的签名虚拟显示驱动。
+0.1.30 完整安装包含 Windows 被控服务、内置登录屏组件和防窥显示驱动。服务随完整安装自动启用，登录屏组件通过本机命名管道与已认证的 DeskStream 会话连接。「设置 → 检查 Windows 锁屏状态」可以检查组件身份与连通性。选择「仅主控」适用于发起连接的电脑。
+
+登录屏采集和输入使用 DeskStream 自身的 Rust 组件，主控显示 Windows 原有登录页，用户手动输入 PIN 后由 Windows 完成认证。具体实测状态见[0.1.30 验收记录](../docs/results/native-console-0.1.30.md)。切换为仅主控或卸载 DeskStream 时，清理程序会核验早期安装登记、产品版本和本机专用配置，独立安装的 VNC 由其管理员维护。
+
+完整安装优先复用已启用的独立签名虚拟屏。需要新建时，Windows 会多出一个扩展显示器，安装器核对原有屏幕的位置和主屏身份。防窥由被控用户自行打开。随包提供的 USB Mobile Monitor Virtual Display 来自 Amyuni Technologies，原始许可证允许供应商显示广告。原始许可见安装目录下 `components/display/usbmmidd_v2.zip`。[Amyuni](https://www.amyuni.com/)
+
+默认关闭后台服务选项。勾选后，安装程序注册并启动 `DeskStreamHost`，在已登录的控制台用户会话内运行被控程序。用户需登录 DeskStream、绑定设备并启用被控。卸载时移除本安装注册的服务和防窥设备。
 
 安装完成页有「检测防窥驱动」按钮，点击后只读检查活动的独立虚拟显示器及其驱动目录签名。检测结果不会改变显示配置或影响安装完成，在 DeskStream 中也可以重新检测。
 
+首次安装时，安装程序为 `%ProgramFiles%\DeskStream\desk-media.exe` 设置入站规则。默认阻止各网络配置文件的入站连接，部分直连路径会受限，可通过已配置的 TURN 中继连接。勾选「允许专用和域网络内的同子网设备通过 UDP 直连」后，公共网络仍阻止入站，专用和域网络阻止入站 TCP，并允许本地子网的入站 UDP。其余流量遵循 Windows 现有策略。安装器不会修改出站规则或系统通知设置。
+
+安装程序分别检查公共、专用和域网络中的 TCP 与 UDP。某个组合已有该程序的用户或管理员入站规则时，安装程序保留该组合的原有范围，并为其余组合设置策略。例如已有公共网络 TCP、UDP 规则时，安装程序仍会处理专用和域网络。升级可重新选择局域网 UDP 选项，卸载时移除本安装器创建且仍与定义一致的规则。从下载、解包或开发目录运行的二进制具有不同的程序路径。
+
 ## 构建
 
-构建机需要 Windows x64、MSVC、Rust、pkg-config、PowerShell 7 和 innounp 2.67.7 或兼容版本。脚本按 SHA-256 验证 GStreamer 官方安装程序、Inno Setup 6.7.3 和简体中文语言文件。首次构建会下载缺少的工具和 SDK 到本机缓存。已安装相同版本的开发 SDK 时，可传入 `-Sdk` 指定目录。GStreamer 官方安装程序还用于提取固定版本的 VC 运行库。[GStreamer Windows 发布说明](https://gstreamer.freedesktop.org/download/) · [Inno Setup 发布和验证](https://jrsoftware.org/inno-setup/downloads/verify)
+构建机需要 Windows x64、MSVC、Rust、PowerShell 7 和 innounp。先按[媒体说明](../crates/media/README.md)准备原生 H.264 SDK。安装器、语言文件和离线 Visual C++ 运行库下载后按 SHA-256 验证。
 
 ```powershell
 .\packaging\build.ps1 -Release
 ```
 
-发行版生成 `dist\DeskStream-0.1.2-windows-x64.exe` 和同名 `.sha256`。去掉 `-Release` 会生成带 `-debug` 后缀的测试安装包。已有同配置的最终二进制时可传入 `-UseExistingBinaries -BinaryDir C:\build\release`。本地生成的应用安装包未签名。
+发行版生成 `dist\DeskStream-0.1.16-windows-x64.exe` 和同名 `.sha256`。去掉 `-Release` 会生成带 `-debug` 后缀的测试安装包。已有同配置的最终二进制时可传入 `-UseExistingBinaries -BinaryDir C:\build\release`。本地生成的应用安装包未签名。
+
+打包器收录指定的编解码 DLL 和许可文本，同时输出同版本 FFmpeg 对应源代码压缩包。源码包与安装程序分开分发。
 
 Windows 和 Linux 发行包均带有 `THIRD-PARTY-RUST.txt` 依赖索引及 `THIRD-PARTY-RUST.zip` 上游许可原文。开发机已缓存锁定版本的 crates 时，可运行 `python packaging/rust_licenses.py --offline --check` 复核这两个文件；修改依赖后运行 `python packaging/rust_licenses.py` 更新。
 
 ## 验证
 
-以下命令解包到临时目录，逐个比较三个 EXE 的 SHA-256，并在隔离的 PATH 和 GStreamer 缓存中检查 WebRTC、ICE、桌面采集、H.264、Opus、WASAPI 和进程内音频插件。随后运行提取出的客户端和无窗口媒体接收端。传入单独构建的信令程序后，还会在回环网络启动两个独立的设备配置，执行项目的会话测试。整个验证使用临时目录，不安装服务或驱动。
+安装包检查会解包到临时目录，逐个比较三个 EXE 的 SHA-256，隔离开发机 PATH，检查原生 DLL 并实际解码一帧 H.264。需要双端联调时，指定同一版本的正式安装目录及回环信令程序。脚本先检查媒体程序实际路径的有效防火墙策略，再启动会话。
 
 ```powershell
 cargo build --locked --release -p desk-signal
-.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.2-windows-x64.exe -BinaryDir .\target\release -Ui -Signal .\target\release\desk-signal.exe -Python python -Report .\target\package-session.json
+.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.16-windows-x64.exe -BinaryDir .\target\release
+.\packaging\verify.ps1 -Installer .\dist\DeskStream-0.1.16-windows-x64.exe -BinaryDir .\target\release -SessionBinaryDir "$env:ProgramFiles\DeskStream" -Signal .\target\release\desk-signal.exe -Python python -Report .\target\package-session.json
 ```
 
 应用的联调模式使用隔离的键盘、剪贴板和锁屏处理。真实服务安装、重启、物理锁屏和虚拟显示器切换需要在单独的 Windows 测试机验收。
+
+离线检查会创建原生 libwebrtc 工厂、验证 H.264 解码，并确认旧的网络插件已从发行包移除。双端联调同时检查双方实际协商了 KCP/RS。
 
 ### 干净 Windows 虚拟机中的安装与卸载
 

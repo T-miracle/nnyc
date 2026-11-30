@@ -1,9 +1,12 @@
 [CmdletBinding()]
-param([int]$Port=8787, [switch]$Release, [switch]$NoBuild, [switch]$SmokeTest)
+param([int]$Port=8787, [switch]$Release, [switch]$NoBuild, [switch]$SmokeTest, [string]$BinaryDir, [string]$SignalPath,
+    [switch]$CheckFilePicker, [switch]$CheckVisibleVideo, [string]$Python='python', [string]$PreviewDir)
 $ErrorActionPreference = 'Stop'
+if (($CheckFilePicker -or $CheckVisibleVideo -or $PreviewDir) -and !$SmokeTest) { throw 'GUI checks require -SmokeTest.' }
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $flavor = if ($Release) { 'release' } else { 'debug' }
-$bin = Join-Path $projectRoot "target/$flavor"
+$bin = if ($BinaryDir) { (Resolve-Path $BinaryDir).Path } else { Join-Path $projectRoot "target/$flavor" }
+if ($BinaryDir -and !$NoBuild) { throw 'Use -NoBuild when choosing an existing binary directory.' }
 if (-not $NoBuild) {
     Push-Location $projectRoot
     try {
@@ -13,10 +16,10 @@ if (-not $NoBuild) {
         & cargo @buildArgs
         if ($LASTEXITCODE -ne 0) { throw 'Cargo build failed' }
     } finally { Pop-Location }
-} elseif (!(Test-Path (Join-Path $bin 'gstreamer/bin'))) {
+} elseif (!(Test-Path (Join-Path $bin 'libopenh264.dll'))) {
     . (Join-Path $projectRoot 'crates/media/env.ps1')
 }
-$signal = Join-Path $bin 'desk-signal.exe'
+$signal = if ($SignalPath) { (Resolve-Path $SignalPath).Path } else { Join-Path $bin 'desk-signal.exe' }
 $client = Join-Path $bin 'desk-client.exe'
 if (!(Test-Path $signal) -or !(Test-Path $client)) { throw "Missing programs in $bin" }
 $runDir = Join-Path $projectRoot ('.local/' + [Guid]::NewGuid().ToString('N'))
@@ -36,7 +39,11 @@ function New-AppProcess([string]$program, [string[]]$arguments, [switch]$Console
     $start.CreateNoWindow = $true
     # Values are generated local names and Windows paths; double quotes cannot appear in them.
     $start.Arguments = ($arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
-    if ($ConsolePipe) { $start.RedirectStandardInput=$true; $start.RedirectStandardOutput=$true }
+    if ($ConsolePipe) {
+        $start.RedirectStandardInput=$true; $start.RedirectStandardOutput=$true
+        $start.StandardInputEncoding=[Text.UTF8Encoding]::new($false)
+        $start.StandardOutputEncoding=[Text.UTF8Encoding]::new($false)
+    }
     [Diagnostics.Process]::Start($start)
 }
 function Send-Line($process,$command) {
@@ -72,44 +79,25 @@ try {
             Send-Line $setup @{cmd='quit'}
             if (!$setup.WaitForExit(5000)) { throw 'Profile initialization timed out' }
         } finally { if (!$setup.HasExited) { $setup.Kill() }; $setup.Dispose() }
+        if ($SmokeTest) { $cliArgs += @('--session-report', (Join-Path $runDir "$name-gui.jsonl")) }
         $windows += New-AppProcess $client $cliArgs
     }
     if ($SmokeTest) {
-        Add-Type -AssemblyName UIAutomationClient
-        Add-Type -AssemblyName UIAutomationTypes
-        function Invoke-DeskButton($window, [string]$name) {
-            $until = [DateTime]::UtcNow.AddSeconds(25)
-            while ([DateTime]::UtcNow -lt $until) {
-                $window.Refresh()
-                if ($window.HasExited) { throw 'GUI closed unexpectedly' }
-                if ($window.MainWindowHandle -ne 0) {
-                    $tree = [System.Windows.Automation.AutomationElement]::FromHandle($window.MainWindowHandle)
-                    $condition = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty,$name)
-                    $item = $tree.FindFirst([System.Windows.Automation.TreeScope]::Descendants,$condition)
-                    if ($item) {
-                        $item.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-                        return
-                    }
-                }
-                Start-Sleep -Milliseconds 250
-            }
-            throw "Could not invoke DeskStream button: $name"
-        }
-        $viewer = $windows[1]
-        Invoke-DeskButton $windows[0] '检测防窥驱动'
-        Invoke-DeskButton $viewer '连接 host'
-        Invoke-DeskButton $viewer '虚拟键盘'
-        Invoke-DeskButton $viewer '显示设置'
-        Invoke-DeskButton $viewer '4K60'
-        Invoke-DeskButton $viewer '结束会话'
-        Write-Host 'PASS: two GPUI windows, privacy driver check, device connect, virtual keyboard, stream settings, disconnect.'
+        & (Join-Path $PSScriptRoot 'lab/test-client-windows.ps1') -HostProcess $windows[0] -Viewer $windows[1] `
+            -RunDir $runDir -CheckFilePicker:$CheckFilePicker -CheckVisibleVideo:$CheckVisibleVideo -Python $Python -PreviewDir $PreviewDir
         foreach ($p in $windows) { [void]$p.CloseMainWindow() }
     } else {
-        Write-Host "In the viewer window, click '连接 host'. Close both app windows to stop the local service."
+        Write-Host '在主控窗口中选择 host，然后点「进入桌面」。关闭两个客户端后，本地服务会退出。'
     }
     foreach ($p in $windows) { $p.WaitForExit() }
 } finally {
-    foreach ($p in $windows) { if (!$p.HasExited) { $p.CloseMainWindow() | Out-Null }; $p.Dispose() }
+    foreach ($p in $windows) {
+        if (!$p.HasExited) {
+            [void]$p.CloseMainWindow()
+            if (!$p.WaitForExit(3000)) { $p.Kill($true); $p.WaitForExit() }
+        }
+        $p.Dispose()
+    }
     if (!$service.HasExited) { $service.Kill(); $service.WaitForExit() }
     $service.Dispose()
 }

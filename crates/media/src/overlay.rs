@@ -1,5 +1,4 @@
-//! Create a worker-owned video surface. GStreamer subclasses its HWND, which Win32
-//! only permits inside the owning process.
+//! A worker-owned Win32 child hosts the D3D11 swap chain and handles resizing.
 #[cfg(windows)]
 mod win {
     use anyhow::{Result, bail};
@@ -64,8 +63,8 @@ mod win {
         Ok(query.1)
     }
 
-    /// winscreencap addresses a screen by its position in EnumDisplayMonitors.
-    pub fn gdi_monitor(index: i32, handle: u64) -> Result<i32> {
+    /// Resolve a requested Windows display without falling back to a different monitor.
+    pub fn selected_monitor(index: i32, handle: u64) -> Result<u64> {
         use windows_sys::Win32::Foundation::POINT;
         unsafe extern "system" fn collect(m: HMONITOR, _: HDC, _: *mut RECT, data: isize) -> i32 {
             unsafe { (&mut *(data as *mut Vec<u64>)).push(m as u64) };
@@ -91,8 +90,7 @@ mod win {
         };
         monitors
             .iter()
-            .position(|&m| m == selected)
-            .map(|i| i as i32)
+            .copied().find(|&m| m == selected)
             .ok_or_else(|| anyhow::anyhow!("Selected display is no longer attached"))
     }
 
@@ -169,7 +167,7 @@ pub fn monitor_handle(device: Option<&str>) -> anyhow::Result<u64> {
     Ok(0)
 }
 #[cfg(not(windows))]
-pub fn gdi_monitor(_: i32, _: u64) -> anyhow::Result<i32> {
+pub fn selected_monitor(_: i32, _: u64) -> anyhow::Result<u64> {
     anyhow::bail!("Desktop capture requires Windows");
 }
 #[cfg(not(windows))]

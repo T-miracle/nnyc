@@ -1,0 +1,245 @@
+{
+  "ordinary_desktop_and_browser_startup": {
+    "samples": 198,
+    "sessions": 1,
+    "counter_resets": 0,
+    "from_ms": 1795963500714,
+    "until_ms": 1795963699080,
+    "first_frames": 3454,
+    "last_frames": 14717,
+    "longest_no_new_frame_ms": 0,
+    "longest_sample_gap_ms": 1016,
+    "average_fps": 56.771616879206775,
+    "maximum_stall_ms": 1500,
+    "displayed_fps": 56.77888347801539,
+    "minimum_fps": 58,
+    "result": "FAIL",
+    "duration_s": 198.366,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "paths": [
+      "direct"
+    ],
+    "capture_sources": [
+      "wgc"
+    ],
+    "encoder": "h264_qsv",
+    "decoder": "d3d11va_h264",
+    "requested": {
+      "max_fps": 60,
+      "max_kbps": 30000
+    },
+    "encoder_gpu_input": false,
+    "encode_mean_ms": 13.697192575741433,
+    "decode_mean_ms": 0.31114849082800417,
+    "rtt_median_ms": 1.0,
+    "rtt_max_ms": 31.77,
+    "encoder_restarts": 0,
+    "damaged_prediction_chains": 37,
+    "received_packets": 641002,
+    "lost_packets": 0,
+    "one_second_fps_p5": 50.90291287427489,
+    "one_second_fps_min": 36.824406500045185,
+    "damage_events": [
+      {
+        "at_ms": 1795963625605,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 52.24845817757378
+      },
+      {
+        "at_ms": 1795963626615,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 51.50635791510583
+      },
+      {
+        "at_ms": 1795963627617,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 50.90291287427489
+      },
+      {
+        "at_ms": 1795963628623,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 51.700935936077755
+      },
+      {
+        "at_ms": 1795963629627,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 52.776654475923344
+      },
+      {
+        "at_ms": 1795963630632,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 50.7432947462084
+      },
+      {
+        "at_ms": 1795963631637,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 56.71618088760226
+      },
+      {
+        "at_ms": 1795963632653,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 52.2108589720667
+      },
+      {
+        "at_ms": 1795963635666,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 51.81093154859288
+      },
+      {
+        "at_ms": 1795963636670,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 48.780920010142445
+      },
+      {
+        "at_ms": 1795963637674,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 51.796940454336855
+      },
+      {
+        "at_ms": 1795963640686,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 49.90217178243771
+      },
+      {
+        "at_ms": 1795963641694,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 51.621039623912935
+      },
+      {
+        "at_ms": 1795963642700,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 52.65725393414266
+      },
+      {
+        "at_ms": 1795963643710,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 51.49349453965955
+      },
+      {
+        "at_ms": 1795963645719,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 49.81048604374934
+      },
+      {
+        "at_ms": 1795963646721,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 56.9104570868196
+      },
+      {
+        "at_ms": 1795963647724,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 49.84367031243209
+      },
+      {
+        "at_ms": 1795963648728,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 52.80730613989552
+      },
+      {
+        "at_ms": 1795963649734,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 50.68699765209876
+      },
+      {
+        "at_ms": 1795963650740,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 52.67878583548952
+      },
+      {
+        "at_ms": 1795963651751,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 52.42906323014272
+      },
+      {
+        "at_ms": 1795963652758,
+        "increment": 2,
+        "new_lost_packets": 0,
+        "fps": 52.647226727864606
+      },
+      {
+        "at_ms": 1795963653763,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 49.74044936118838
+      }
+    ]
+  },
+  "testufo_with_controller_window_changes": {
+    "samples": 288,
+    "sessions": 1,
+    "counter_resets": 0,
+    "from_ms": 1795963825892,
+    "until_ms": 1795964114918,
+    "first_frames": 22056,
+    "last_frames": 38864,
+    "longest_no_new_frame_ms": 0,
+    "longest_sample_gap_ms": 1018,
+    "average_fps": 58.14635339169105,
+    "maximum_stall_ms": 1500,
+    "displayed_fps": 58.15393770802627,
+    "minimum_fps": 58,
+    "result": "PASS",
+    "duration_s": 289.026,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "paths": [
+      "direct"
+    ],
+    "capture_sources": [
+      "wgc"
+    ],
+    "encoder": "h264_qsv",
+    "decoder": "d3d11va_h264",
+    "requested": {
+      "max_fps": 60,
+      "max_kbps": 30000
+    },
+    "encoder_gpu_input": false,
+    "encode_mean_ms": 14.86090219613378,
+    "decode_mean_ms": 0.20479405029582365,
+    "rtt_median_ms": 2.0,
+    "rtt_max_ms": 30.7352,
+    "encoder_restarts": 0,
+    "damaged_prediction_chains": 1,
+    "received_packets": 953239,
+    "lost_packets": 552,
+    "one_second_fps_p5": 54.783239157625026,
+    "one_second_fps_min": 51.50863339175931,
+    "damage_events": [
+      {
+        "at_ms": 1795963887368,
+        "increment": 1,
+        "new_lost_packets": 0,
+        "fps": 54.58539661997299
+      }
+    ]
+  },
+  "limits": "One-second GUI samples cannot establish sub-second stalls, unique source-picture fps, or key-to-photon P95. No pixel screenshots stored."
+}

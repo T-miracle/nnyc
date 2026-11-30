@@ -22,7 +22,7 @@ impl Drop for DeviceList {
     }
 }
 
-pub(crate) fn verified_signer(luid: LUID) -> Result<String> {
+fn adapter_device(luid: LUID) -> Result<(DeviceList, SP_DEVINFO_DATA)> {
     unsafe {
         let mut adapter = DISPLAYCONFIG_ADAPTER_NAME {
             header: DISPLAYCONFIG_DEVICE_INFO_HEADER {
@@ -74,7 +74,59 @@ pub(crate) fn verified_signer(luid: LUID) -> Result<String> {
                     == Some(ERROR_INSUFFICIENT_BUFFER as i32),
             "cannot resolve interface device instance"
         );
-        let mut inf = [0u16; 512];
+        Ok((set, device))
+    }
+}
+
+/// Windows may advertise the bundled indirect adapter's connector as wired.
+/// The exact PnP hardware ID identifies the adapter independently of monitor labels.
+pub(crate) fn bundled_adapter(luid: LUID) -> bool {
+    use std::{collections::HashMap, sync::{Mutex, OnceLock}};
+    // An adapter LUID is stable for its lifetime in this boot. Keep per-input privacy
+    // checks on live target paths without repeating SetupAPI discovery for each event.
+    static KNOWN: OnceLock<Mutex<HashMap<(i32, u32), bool>>> = OnceLock::new();
+    let cache = KNOWN.get_or_init(Default::default);
+    let id = (luid.HighPart, luid.LowPart);
+    if let Ok(found) = cache.lock() && let Some(&vendor) = found.get(&id) { return vendor; }
+    let Ok((set, device)) = adapter_device(luid) else { return false; };
+    let Ok(vendor) = is_bundled_device(&set, &device) else { return false; };
+    if let Ok(mut known) = cache.lock() { known.insert(id, vendor); }
+    vendor
+}
+
+fn is_bundled_device(set: &DeviceList, device: &SP_DEVINFO_DATA) -> Result<bool> {
+    let mut ids = [0u16; 512];
+    let (mut ty, mut bytes) = (0, 0);
+    let ok = unsafe { SetupDiGetDevicePropertyW(set.0, device, &DEVPKEY_Device_HardwareIds,
+        &mut ty, ids.as_mut_ptr().cast(), size_of_val(&ids) as u32, &mut bytes, 0) };
+    ensure!(ok != 0 && ty == DEVPROP_TYPE_STRING_LIST && bytes as usize <= size_of_val(&ids),
+        "cannot verify adapter hardware identifiers");
+    Ok(ids[..bytes as usize / 2].split(|&ch| ch == 0)
+        .any(|hwid| String::from_utf16_lossy(hwid).eq_ignore_ascii_case("usbmmIdd")))
+}
+
+/// Remove only the adapter recorded by the full installer; Windows enforces administrator access.
+pub fn remove_builtin_display() -> Result<bool> {
+    let key = windows_registry::LOCAL_MACHINE.open(r"SOFTWARE\DeskStream\PrivacyDisplay")?;
+    let instance = key.get_string("DeviceInstance")?;
+    ensure!(instance.starts_with("ROOT\\") && !instance.contains('\0'), "invalid privacy display registration");
+    unsafe {
+        let set = DeviceList(SetupDiCreateDeviceInfoList(ptr::null(), ptr::null_mut()));
+        ensure!(set.0 != -1, "cannot open device list");
+        let mut device = SP_DEVINFO_DATA { cbSize: size_of::<SP_DEVINFO_DATA>() as u32, ..Default::default() };
+        success(SetupDiOpenDeviceInfoW(set.0, crate::wide(&instance).as_ptr(), ptr::null_mut(), 0, &mut device),
+            "open registered privacy adapter")?;
+        ensure!(is_bundled_device(&set, &device)?, "registered adapter hardware ID changed");
+        let mut reboot = 0;
+        success(DiUninstallDevice(ptr::null_mut(), set.0, &device, 0, &mut reboot), "remove registered privacy adapter")?;
+        Ok(reboot != 0)
+    }
+}
+
+pub(crate) fn verified_signer(luid: LUID) -> Result<String> {
+    let (set, device) = adapter_device(luid)?;
+    unsafe {
+        let (mut bytes, mut inf) = (0, [0u16; 512]);
         let mut property_type = 0;
         success(
             SetupDiGetDevicePropertyW(

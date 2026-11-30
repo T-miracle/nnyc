@@ -82,7 +82,7 @@ function Close-GuestGui {
 
 function Test-CurrentVersion {
     if ((Get-ItemProperty -LiteralPath $reg -ErrorAction SilentlyContinue).DisplayVersion -ne $version) { return $false }
-    foreach ($file in @('desk-client.exe','desk-media.exe','desk-service.exe','unins000.exe','gstreamer\bin\gstreamer-1.0-0.dll')) {
+    foreach ($file in @('desk-client.exe','desk-media.exe','desk-service.exe','unins000.exe','libopenh264.dll')) {
         if (!(Test-Path -LiteralPath (Join-Path $app $file) -PathType Leaf)) { return $false }
     }
     $null=Get-OwnedService

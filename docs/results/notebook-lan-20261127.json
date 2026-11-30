@@ -1,0 +1,84 @@
+{
+  "date_local": "2026-11-27",
+  "viewer_build": "Release payload extracted from dist/session-center/DeskStream-0.1.2-windows-x64.exe, viewer-only profile",
+  "viewer_installer_sha256": "295c81eb5d2d5228ead3b4cec8959f756d81f1caa9408df25fff77f88dd71c70",
+  "host": "TMIRACLE",
+  "host_build_evidence": "User reported installing new DeskStream. Host binary hash was not sampled.",
+  "source_viewer_report": "Viewer-notebook-20261127-215832-353ed5.jsonl",
+  "session_id": "f330f753-12d9-4177-bfcb-d9c7df39889f",
+  "accepted_at": "2026-11-27T13:59:20.512000+00:00",
+  "phase_seconds_since_acceptance": {
+    "received/accepted": 0.0,
+    "local/worker_started": 0.084,
+    "local/media_ready": 3.837,
+    "received/candidate": 17.594,
+    "received/offer": 17.595,
+    "sent/candidate": 18.027,
+    "sent/answer": 18.027,
+    "local/channel_open": 18.214,
+    "first_presented_sample": 19.033,
+    "first_control_ready_sample": 20.039
+  },
+  "desktop_source": {
+    "capture_source": "d3d11screencapturesrc",
+    "encoder": "qsvh264enc",
+    "compatibility": false,
+    "video_limits": {
+      "fps": 60,
+      "kbps": 10000,
+      "requested": {
+        "max_fps": null,
+        "max_kbps": null
+      }
+    }
+  },
+  "viewer_decoder": "d3d11h264dec",
+  "steady_minute": {
+    "interval": "First positive presentation sample to the first sample >=60 seconds later",
+    "seconds": 60.291,
+    "samples": 61,
+    "first_presented": 9,
+    "last_presented": 1568,
+    "delta": {
+      "frames": 1559,
+      "decoded_frames": 1559,
+      "packets_received": 13392,
+      "packets_lost": 0,
+      "audio_buffers": 6029,
+      "non_silent_audio_buffers": 0
+    },
+    "fps": 25.86,
+    "rtp_loss_percent": 0.0,
+    "median_rtt_ms": 1.91,
+    "paths": {
+      "lan": 61
+    },
+    "resolutions": [
+      "1280x720",
+      "1920x1080"
+    ]
+  },
+  "scope": "Presentation time is bounded by periodic receiver samples. Desktop content and motion were not controlled during the first minute. Input readiness is a protocol observation.",
+  "first_frame_sample_size": [
+    1280,
+    720
+  ],
+  "minute_at_1080p": {
+    "start_seconds_since_acceptance": 20.039,
+    "duration_s": 60.292,
+    "samples": 61,
+    "first_presented": 18,
+    "last_presented": 1614,
+    "delta": {
+      "frames": 1596,
+      "decoded_frames": 1596,
+      "packets_received": 13535,
+      "packets_lost": 0,
+      "audio_buffers": 6029,
+      "non_silent_audio_buffers": 0
+    },
+    "fps": 26.47,
+    "path": "lan",
+    "median_rtt_ms": 1.91
+  }
+}

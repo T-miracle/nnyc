@@ -64,7 +64,7 @@ function Invoke-Setup([string]$File, [string]$Phase, [string[]]$Extra) {
 }
 
 function Assert-Payload {
-    foreach ($file in @('desk-client.exe','desk-media.exe','desk-service.exe','gstreamer/bin/gstreamer-1.0-0.dll','THIRD-PARTY-RUST.txt','THIRD-PARTY-RUST.zip','unins000.exe')) {
+    foreach ($file in @('desk-client.exe','desk-media.exe','desk-service.exe','libopenh264.dll','THIRD-PARTY-RUST.txt','THIRD-PARTY-RUST.zip','unins000.exe')) {
         if (!(Test-Path -LiteralPath (Join-Path $app $file) -PathType Leaf)) { throw "Missing installed file $file" }
     }
     if (!(Test-Path -LiteralPath $reg) -or !(Test-Path -LiteralPath $shortcut -PathType Leaf)) { throw 'Missing uninstall registration or Start menu shortcut.' }

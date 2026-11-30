@@ -133,12 +133,10 @@ impl Api {
         events: &mpsc::UnboundedSender<NetEvent>,
         report_phases: bool,
     ) -> Result<()> {
-        let v = Self::body(
-            self.http
-                .post(format!("{}/api/ws-ticket", s.server))
-                .bearer_auth(&s.token)
-                .json(&json!({"device_id":s.device,"device_secret":s.secret})),
-        )
+        let endpoint = if s.prelogin { "device-ticket" } else { "ws-ticket" };
+        let mut request = self.http.post(format!("{}/api/{endpoint}", s.server));
+        if !s.prelogin { request = request.bearer_auth(&s.token); }
+        let v = Self::body(request.json(&json!({"device_id":s.device,"device_secret":s.secret})))
         .await?;
         let mut url = Url::parse(&s.server)?;
         url.set_scheme(if url.scheme() == "https" { "wss" } else { "ws" })

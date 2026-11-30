@@ -2,11 +2,15 @@
 #[cfg(windows)]
 mod boot_status;
 #[cfg(windows)]
+mod host_service;
+#[cfg(windows)]
 mod keyboard;
 #[cfg(windows)]
 mod network;
 #[cfg(windows)]
 mod profile;
+#[cfg(windows)]
+mod lock_console;
 #[cfg(windows)]
 mod runtime;
 #[cfg(windows)]
@@ -30,6 +34,15 @@ struct Args {
     profile: Option<std::path::PathBuf>,
     #[arg(long)]
     background_host: bool,
+    /// Installed SYSTEM-only host for the Windows sign-in session.
+    #[arg(long, requires = "service_stop_event", conflicts_with_all = ["profile", "viewer_only", "lab", "console", "background_host", "session_report", "check_lock_console", "check_session_notifications"])]
+    prelogin_host: bool,
+    /// Check the installed, authenticated native console component without capturing its screen.
+    #[arg(long, conflicts_with_all = ["lab","viewer_only","console","background_host"])]
+    check_lock_console: bool,
+    /// Verify Windows session notifications independently of an installed host service.
+    #[arg(long, conflicts_with_all = ["lab","viewer_only","console","background_host","check_lock_console"])]
+    check_session_notifications: bool,
     #[arg(long)]
     service_stop_event: Option<String>,
     /// Run the same session engine over local stdin/stdout for integration testing.
@@ -39,13 +52,13 @@ struct Args {
     #[arg(long, requires = "profile")]
     lab: bool,
     /// Record sanitized media measurements from the ordinary foreground GUI to a new JSONL file.
-    #[arg(long, conflicts_with_all = ["lab", "console", "background_host"])]
+    #[arg(long, conflicts_with_all = ["console", "background_host"])]
     session_report: Option<std::path::PathBuf>,
     /// Record negotiation milestones from an outbound console session to a new JSONL file.
     #[arg(long, requires_all = ["console", "viewer_only"], conflicts_with = "session_report")]
     handshake_report: Option<std::path::PathBuf>,
     /// Only initiate outbound control sessions from this profile.
-    #[arg(long, requires = "profile", conflicts_with_all = ["lab", "background_host"])]
+    #[arg(long, conflicts_with_all = ["lab", "background_host"])]
     viewer_only: bool,
 }
 
@@ -88,7 +101,36 @@ fn run() -> anyhow::Result<()> {
         sync::{Arc, Mutex},
     };
     let args = Args::parse();
-    let dir = args.profile.unwrap_or_else(profile::default_dir);
+    if !args.console {
+        // GPUI's topmost DirectComposition target covers child HWNDs, including
+        // the D3D11 video sink. Its HWND swap chain composes below those children.
+        // This process-local setting is applied on Windows before startup threads.
+        unsafe { std::env::set_var("GPUI_DISABLE_DIRECT_COMPOSITION", "1") };
+    }
+    let controller_install = !args.lab && std::env::current_exe().ok()
+        .and_then(|exe| exe.parent()?.canonicalize().ok())
+        .zip(desk_windows::installed_directory().ok()).is_some_and(|(current, installed)| current == installed)
+        && windows_registry::LOCAL_MACHINE.open(r"SOFTWARE\DeskStream\HostComponents").ok()
+            .and_then(|key| key.get_u32("ViewerOnly").ok()) == Some(1);
+    if controller_install && args.background_host { return Ok(()); }
+    let viewer_only = args.viewer_only || controller_install;
+    let explicit_profile = args.profile.is_some();
+    let boot = if args.prelogin_host {
+        ensure!(!viewer_only && host_service::installed() && desk_windows::current_user_sid()? == "S-1-5-18",
+            "开机被控只能由已安装的 Windows 服务启动");
+        Some(desk_windows::host_enrollment::read()?.ok_or_else(|| anyhow::anyhow!("本机尚未允许开机被控"))?)
+    } else { None };
+    let dir = if boot.is_some() { desk_windows::host_enrollment::runtime_directory()? } else { args.profile.unwrap_or_else(|| if viewer_only {
+        profile::default_dir().join("Viewer")
+    } else { profile::default_dir() }) };
+    if args.check_lock_console || args.check_session_notifications {
+        println!("{}", desk_windows::ConsoleNotifications::diagnose()?);
+        if args.check_lock_console {
+            let _component = desk_windows::console::Client::connect()?;
+            println!("内置 Windows 登录组件已就绪");
+        }
+        return Ok(());
+    }
     std::fs::create_dir_all(&dir)?;
     let lock = std::fs::OpenOptions::new()
         .read(true)
@@ -100,7 +142,7 @@ fn run() -> anyhow::Result<()> {
         Ok(()) => {}
         Err(std::fs::TryLockError::WouldBlock) if !args.console => {
             ensure!(
-                args.session_report.is_none() && !args.viewer_only,
+                args.session_report.is_none() && !(viewer_only && explicit_profile),
                 "该配置已运行，请先退出客户端再开始测量"
             );
             if !args.background_host {
@@ -110,8 +152,13 @@ fn run() -> anyhow::Result<()> {
         }
         Err(e) => return Err(anyhow::anyhow!("无法独占设备配置：{e}")),
     }
-    let settings = profile::Settings::load(&dir)?;
-    if args.viewer_only {
+    let settings = if let Some(config) = boot {
+        let host = &config.host;
+        profile::Settings { prelogin: true, allow: true, server: host.server.clone(), name: host.name.clone(),
+            device: host.device.clone(), secret: host.secret.clone(), privacy: host.privacy, relay: host.relay,
+            force_software: host.force_software, lock_on_session_end: host.lock_on_session_end, ..Default::default() }
+    } else { profile::Settings::load(&dir)? };
+    if viewer_only {
         ensure!(
             !settings.allow && !dir.join("display-state.json").try_exists()?,
             "请使用独立的主控配置目录"
@@ -136,6 +183,7 @@ fn run() -> anyhow::Result<()> {
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
     let state = view.clone();
     let cfg = settings.clone();
+    let _enrollment = if !viewer_only && !args.lab && !args.prelogin_host { host_service::watch(dir.clone()) } else { None };
     let report = match (args.session_report, args.handshake_report) {
         (Some(path), _) => Some(runtime::Report::Gui(std::fs::File::create_new(path)?)),
         (_, Some(path)) => Some(runtime::Report::Console(std::fs::File::create_new(path)?)),
@@ -148,11 +196,16 @@ fn run() -> anyhow::Result<()> {
             .build()?;
         let mut engine = runtime::Engine::new(dir, cfg, state, args.lab, args.service_stop_event)?;
         engine.report = report;
-        engine.view.viewer_only = args.viewer_only;
+        engine.view.viewer_only = viewer_only;
         rt.block_on(engine.run(rx));
         Ok(())
     });
-    if args.console {
+    if args.prelogin_host {
+        // The service owns this process lifetime. It must never create a launcher,
+        // open user profiles, or promote itself to ordinary desktop capture.
+        thread.join().map_err(|_| anyhow::anyhow!("开机被控线程异常退出"))??;
+        return Ok(());
+    } else if args.console {
         println!("{}", serde_json::json!({"type":"ready"}));
         for line in std::io::stdin().lock().lines() {
             let line = line?;
@@ -190,7 +243,7 @@ fn run() -> anyhow::Result<()> {
             }
         }
     } else {
-        ui::run(settings, view, tx.clone());
+        ui::run(settings, view, tx.clone(), args.background_host);
     }
     let _ = tx.send(runtime::Command::Quit);
     thread

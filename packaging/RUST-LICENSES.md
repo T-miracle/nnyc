@@ -15,6 +15,6 @@ python packaging/rust_licenses.py --offline --check
 
 生成器验证本地 Cargo 缓存中每个已发布 crate 的原始压缩包与 `Cargo.lock` 记录的 SHA-256 相符，并读取其中的许可证、版权、署名文件和选定的内嵌授权段落。部分包发布时省略了仓库根目录的授权文件。`rust-license-sources.json` 列出相应包版本、固定的上游源码版本、文件地址与内容摘要。升级这类依赖时重新核对发布压缩包中的 `.cargo_vcs_info.json` 和对应版本的 LICENSE。
 
-`mac 0.1.1` 的 crate 包含作者和许可声明，`seahash 4.1.0` 的清单声明 MIT。两者发布包均缺少独立的完整授权文本；补充的 SPDX 标准参考文本在目录中单独标明。工作区自身的来源按相对目录列出，当前四个 Cargo 清单均未指定项目许可证。GStreamer 与 Microsoft 的二进制分发信息另见 `THIRD-PARTY.txt`。
+`mac 0.1.1` 的 crate 包含作者和许可声明，`seahash 4.1.0` 的清单声明 MIT。两者发布包均缺少独立的完整授权文本；补充的 SPDX 标准参考文本在目录中单独标明。工作区自身的来源按相对目录列出，当前四个 Cargo 清单均未指定项目许可证。原生编解码库与 Microsoft 的二进制分发信息另见 `THIRD-PARTY.txt`。
 
 离线校验需要本地 Cargo 发布包缓存。补充文件可从已生成的 ZIP 读取，也可由 `--cache <目录>` 提供，每个缓存文件按内容的 SHA-256 命名。使用 `--output <目录>` 可以生成到其他位置。

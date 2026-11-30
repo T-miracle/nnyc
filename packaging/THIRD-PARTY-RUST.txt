@@ -1,5 +1,5 @@
 DeskStream — Rust dependency licenses and source provenance
-Cargo.lock SHA-256  07c52d7eca799c21f01a9f70969e0ad85f66b7b01deafb7b94a1a12aaac54dc8
+Cargo.lock SHA-256  ece4cb8543551f325f7372900f6a0cf2d6fa3d260c01625cbc0416847a292e93
 
 Windows x64 installer: desk-client.exe, desk-media.exe, desk-service.exe (desk-windows crate).
 Linux x86_64 GNU package: desk-signal.
@@ -9,7 +9,7 @@ License expressions are reproduced from published crate metadata. Alternative gr
 THIRD-PARTY-RUST.zip contains INDEX.json and the referenced exact-byte texts under texts/<SHA-256>.txt.
 The two products share this catalog. Each component has its target membership below.
 The workspace sources are the crates/ paths listed below. Their package manifests specify no project-wide license grant.
-GStreamer, Microsoft redistributables and deployment service images have separate upstream distributions.
+Native codec libraries, Microsoft redistributables and deployment service images have separate upstream distributions.
 
 Behavioral references
 RustDesk: Windows session and privacy behavior; upstream GNU Affero General Public License version 3.
@@ -53,6 +53,14 @@ adler2 2.0.1   [Windows]
   published crate: LICENSE-0BSD -> texts/861399f8c21c042b110517e76dc6b63a2b334276c8cf17412fc3c8908ca8dc17.txt
   published crate: LICENSE-APACHE -> texts/8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb.txt
   published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
+
+ahash 0.7.9   [Windows]
+  Declared license: MIT OR Apache-2.0
+  Published source: https://static.crates.io/crates/ahash/ahash-0.7.9.crate
+  SHA-256: ae442e79f0396cdfccee3e4380cc8d4a9fabbd23dc4a25e1bcc7f960693104ed
+  Project: https://github.com/tkaitchuck/ahash
+  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
+  published crate: LICENSE-MIT -> texts/ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2.txt
 
 aho-corasick 1.1.5   [Windows]
   Declared license: Unlicense OR MIT
@@ -230,14 +238,6 @@ atomic-waker 1.1.2   [Linux + Windows]
   published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
   published crate: LICENSE-THIRD-PARTY -> texts/6226d0632e2e1a80c23597e964da9812ae193c535fe058154afb034e94167aa5.txt
 
-atomic_refcell 0.1.14   [Windows]
-  Declared license: Apache-2.0 OR MIT
-  Published source: https://static.crates.io/crates/atomic_refcell/atomic_refcell-0.1.14.crate
-  SHA-256: 21e4227379beff4205943696e6c3e0cd809bacdf3f0edd6e3dd153e2269571a4
-  Project: https://github.com/mozilla/atomic_refcell
-  published crate: LICENSE.APACHE -> texts/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4.txt
-  published crate: LICENSE.MIT -> texts/d8e997e6cdf64acfdd3a9315b5dea0dd933f1f5386a55a2c16916dc8514071f2.txt
-
 autocfg 1.5.1   [Windows]
   Declared license: Apache-2.0 OR MIT
   Published source: https://static.crates.io/crates/autocfg/autocfg-1.5.1.crate
@@ -404,14 +404,6 @@ cc 1.11.3   [Linux + Windows]
   Project: https://github.com/rust-lang/cc-rs
   published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
   published crate: LICENSE-MIT -> texts/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397.txt
-
-cfg-expr 0.20.11   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/cfg-expr/cfg-expr-0.20.11.crate
-  SHA-256: edd44d82755fb9210fb10d9daf8dd7e522da0efe1d5f263cffc5db07725663ff
-  Project: https://github.com/EmbarkStudios/cfg-expr
-  published crate: LICENSE-APACHE -> texts/8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90.txt
-  published crate: LICENSE-MIT -> texts/090a294a492ab2f41388252312a65cf2f0e423330b721a68c6665ac64766753b.txt
 
 cfg-if 1.0.5   [Linux + Windows]
   Declared license: MIT OR Apache-2.0
@@ -621,17 +613,21 @@ derive_more-impl 2.1.1   [Windows]
   Project: https://github.com/JelteF/derive_more
   published crate: LICENSE -> texts/8a35369f3ca263b3c62fbb5032947e53b6bfebc6c8a4d1bb982de1c069f6fba5.txt
 
-desk-client 0.1.1   [Windows]
+desk-client 0.1.39   [Windows]
   Declared license: unspecified in workspace manifest
   Workspace source: crates/client
 
-desk-media 0.1.1   [Windows]
+desk-media 0.1.39   [Windows]
   Declared license: unspecified in workspace manifest
   Workspace source: crates/media
 
 desk-signal 0.1.0   [Linux]
   Declared license: unspecified in workspace manifest
   Workspace source: crates/signal
+
+desk-stream-settings 0.1.39   [Windows]
+  Declared license: unspecified in workspace manifest
+  Workspace source: crates/stream-settings
 
 desk-windows 0.1.0   [Windows]
   Declared license: unspecified in workspace manifest
@@ -1054,36 +1050,6 @@ gif 0.14.2   [Windows]
   published crate: LICENSE-APACHE -> texts/769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb.txt
   published crate: LICENSE-MIT -> texts/77257f3d2181236b1aee78920238062ae64efe13c5d858b2db126e79c9e1b14f.txt
 
-gio-sys 0.22.11   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/gio-sys/gio-sys-0.22.11.crate
-  SHA-256: b9c253490f9a475047f109bf6ccb68c407e9d186b7bfab01849188f4e669e669
-  Project: https://github.com/gtk-rs/gtk-rs-core
-  published crate: LICENSE -> texts/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt
-
-glib 0.22.11   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/glib/glib-0.22.11.crate
-  SHA-256: c9c4cbf1972a07741ae5ce9b23a582a90efc69745fc713f8b037b8d962f604da
-  Project: https://github.com/gtk-rs/gtk-rs-core
-  published crate: COPYRIGHT -> texts/dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d.txt
-  published crate: LICENSE -> texts/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt
-
-glib-macros 0.22.11   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/glib-macros/glib-macros-0.22.11.crate
-  SHA-256: d4014e54e2049108c93cf278b64e89f490849402e09b455a25dfa2098cc35093
-  Project: https://github.com/gtk-rs/gtk-rs-core
-  published crate: COPYRIGHT -> texts/dae402989de65164815b7e2b6bc2b9576285434c3785934c8b6ece0fa055960d.txt
-  published crate: LICENSE -> texts/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt
-
-glib-sys 0.22.11   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/glib-sys/glib-sys-0.22.11.crate
-  SHA-256: 8b01e8b94529c2698b98f765b887f1e001b76195c1e25d1139aa9336019e745d
-  Project: https://github.com/gtk-rs/gtk-rs-core
-  published crate: LICENSE -> texts/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt
-
 glob 0.3.4   [Windows]
   Declared license: MIT OR Apache-2.0
   Published source: https://static.crates.io/crates/glob/glob-0.3.4.crate
@@ -1107,13 +1073,6 @@ globwalk 0.8.1   [Windows]
   SHA-256: 93e3af942408868f6934a7b85134a3230832b9977cf66125df2f9edcfce4ddcc
   Project: https://github.com/gilnaa/globwalk
   published crate: LICENSE -> texts/3234ac55816264ee7b6c7ee27efd61cf0a1fe775806870e3d9b4c41ea73c5cb1.txt
-
-gobject-sys 0.22.9   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/gobject-sys/gobject-sys-0.22.9.crate
-  SHA-256: 07595c9ba696bd9819cb6a8df39f08078f3dd679508fe052dd558492c2053834
-  Project: https://github.com/gtk-rs/gtk-rs-core
-  published crate: LICENSE -> texts/8cf56d10131ce201cf69ab74b111d3ebac1acca3833d7efb39ae357224b70edb.txt
 
 gpui-base 0.8.0   [Windows]
   Declared license: Apache-2.0
@@ -1255,91 +1214,6 @@ granit-parser 1.3.0   [Windows]
   Project: https://github.com/bourumir-wyngs/granit-parser
   published crate: LICENSE -> texts/1af262e6647807eecaec988ecf2b783fb8fdbdecba396d582c1aab90615f6845.txt
 
-gstreamer 0.25.4   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/gstreamer/gstreamer-0.25.4.crate
-  SHA-256: f4237e2066a25ecb7e54be6c066409e30615920265b9799b8d560ef8ac9857c6
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-base 0.25.4   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/gstreamer-base/gstreamer-base-0.25.4.crate
-  SHA-256: 17cbd8f59586a369c40d4b0d2f3a61cf9e9287b3cf5503cdcd8e7c5faa99265e
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-base-sys 0.25.4   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/gstreamer-base-sys/gstreamer-base-sys-0.25.4.crate
-  SHA-256: 3b05f77bfd76b5afee6b29c27dae19eaf5018b5cf8d0d17520f3de44c6385c32
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-sdp 0.25.3   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/gstreamer-sdp/gstreamer-sdp-0.25.3.crate
-  SHA-256: 5a7859290ba340f1bd45d4bc0ada958700e9d3b1a522b456fd7ee88da468cd13
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-sdp-sys 0.25.4   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/gstreamer-sdp-sys/gstreamer-sdp-sys-0.25.4.crate
-  SHA-256: 7e5afafebe4a135392ec2455144cec78821681e007cb9b19c071a4c86b218f64
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-sys 0.25.4   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/gstreamer-sys/gstreamer-sys-0.25.4.crate
-  SHA-256: 436d9532847489a8285d57b8c3670762c12a18f777fdc2ab159b52e0e6f521b9
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-video 0.25.4   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/gstreamer-video/gstreamer-video-0.25.4.crate
-  SHA-256: ffe4d77b2a5e679973d9c6b6c052da8cda86b83f5c268872f8691fde693fde84
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-video-sys 0.25.4   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/gstreamer-video-sys/gstreamer-video-sys-0.25.4.crate
-  SHA-256: ef455da22edca97ac9299d682b868227f3d9217b303748ce0161b31ae82dc106
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-webrtc 0.25.4   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/gstreamer-webrtc/gstreamer-webrtc-0.25.4.crate
-  SHA-256: de524e63b32f3f478b9f718ef6895bd50a1bb1d1d4d7c2134f0a30f36d046157
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-gstreamer-webrtc-sys 0.25.4   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/gstreamer-webrtc-sys/gstreamer-webrtc-sys-0.25.4.crate
-  SHA-256: cf77b07fd279bf060d938c7024c8a152a566b4b5e9ff401c7ba890d278a47d1b
-  Project: https://gitlab.freedesktop.org/gstreamer/gstreamer-rs
-  published crate: COPYRIGHT -> texts/09230790719b8034522109d0ec97ce72305c7a76cab07ef445e0732d456921f8.txt
-  published crate: LICENSE -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
 half 2.7.1   [Windows]
   Declared license: MIT OR Apache-2.0
   Published source: https://static.crates.io/crates/half/half-2.7.1.crate
@@ -1355,6 +1229,14 @@ hash32 0.3.1   [Windows]
   Project: https://github.com/japaric/hash32
   published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
   published crate: LICENSE-MIT -> texts/c986bcdb83103d4ddf58aeb7b5302359782e54dc4eea14a0cc27c62dcbd50729.txt
+
+hashbrown 0.12.3   [Windows]
+  Declared license: MIT OR Apache-2.0
+  Published source: https://static.crates.io/crates/hashbrown/hashbrown-0.12.3.crate
+  SHA-256: 8a9ee70c43aaf417c914396645a0fa852624801b24ebb7ae78fe8272889ac888
+  Project: https://github.com/rust-lang/hashbrown
+  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
+  published crate: LICENSE-MIT -> texts/ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2.txt
 
 hashbrown 0.16.1   [Windows]
   Declared license: MIT OR Apache-2.0
@@ -1649,14 +1531,6 @@ itertools 0.14.0   [Windows]
   published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
   published crate: LICENSE-MIT -> texts/7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545.txt
 
-itertools 0.15.0   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/itertools/itertools-0.15.0.crate
-  SHA-256: 8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc
-  Project: https://github.com/rust-itertools/itertools
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545.txt
-
 itoa 1.0.19   [Linux + Windows]
   Declared license: MIT OR Apache-2.0
   Published source: https://static.crates.io/crates/itoa/itoa-1.0.19.crate
@@ -1665,13 +1539,12 @@ itoa 1.0.19   [Linux + Windows]
   published crate: LICENSE-APACHE -> texts/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt
   published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
 
-kstring 2.0.5   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/kstring/kstring-2.0.5.crate
-  SHA-256: 7a09b82a7f771ed02dc0dd9b27130a0fa5499fa15ed3027116c1e5e4e591bd9e
-  Project: https://github.com/cobalt-org/kstring
-  published crate: LICENSE-APACHE -> texts/c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08.txt
-  published crate: LICENSE-MIT -> texts/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6.txt
+kcp 0.6.0   [Windows]
+  Declared license: MIT
+  Published source: https://static.crates.io/crates/kcp/kcp-0.6.0.crate
+  SHA-256: 9be8f8058681ab8b7e4959a1ee88a4446f43b7c787f174d9d1b32ba493737a59
+  Project: https://github.com/Matrix-Zhang/kcp
+  published crate: LICENSE -> texts/0a03df5adcf23bb10a619a0b0c697ef37d972153d0eacc180e6f29f280fc035d.txt
 
 kurbo 0.11.3   [Windows]
   Declared license: Apache-2.0 OR MIT
@@ -1768,6 +1641,13 @@ log 0.4.35   [Linux + Windows]
   Project: https://github.com/rust-lang/log
   published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
   published crate: LICENSE-MIT -> texts/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb.txt
+
+lru 0.7.8   [Windows]
+  Declared license: MIT
+  Published source: https://static.crates.io/crates/lru/lru-0.7.8.crate
+  SHA-256: e999beba7b6e8345721bd280141ed958096a2e4abdf74f67ff4ce49b4b54e47a
+  Project: https://github.com/jeromefroe/lru-rs.git
+  published crate: LICENSE -> texts/061dc50af2cd9340703daf61978af3200cf681b12ea67a323c33ba109a23a45e.txt
 
 lsp-types 0.97.0   [Windows]
   Declared license: MIT
@@ -1926,13 +1806,6 @@ moxcms 0.8.1   [Windows]
   published crate: LICENSE-APACHE.md -> texts/90bf2d659c43045111b65c733ab2a6d4cbcb422a098368c8c58a9ba3db4ed0c5.txt
   published crate: LICENSE.md -> texts/2aa92cada6431e75615e3fe6cb1a9082c98f777d48ae1c087c0da0e37f7b8bff.txt
 
-muldiv 1.0.1   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/muldiv/muldiv-1.0.1.crate
-  SHA-256: 956787520e75e9bd233246045d19f42fb73242759cc57fba9611d940ae96d4b0
-  Project: https://github.com/sdroege/rust-muldiv
-  published crate: LICENSE -> texts/c524732311819f888ce57b1b56148feaa6e9b1705fcb158e7e5d71554ccf39ed.txt
-
 multiversion 0.8.1   [Windows]
   Declared license: MIT OR Apache-2.0
   Published source: https://static.crates.io/crates/multiversion/multiversion-0.8.1.crate
@@ -1998,22 +1871,6 @@ notify-types 2.3.1   [Windows]
   published crate: LICENSE-APACHE -> texts/b5b413d7421d728c14f33d78198d6e255a0018beef717d78c4c3f6188be3dfb4.txt
   published crate: LICENSE-MIT -> texts/b63e167d61ced1d872a588c5ac764b0dda477d62209dc4f6b6bfea5517d0a24c.txt
 
-num-integer 0.1.47   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/num-integer/num-integer-0.1.47.crate
-  SHA-256: 7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b
-  Project: https://github.com/rust-num/num-integer
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb.txt
-
-num-rational 0.4.2   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/num-rational/num-rational-0.4.2.crate
-  SHA-256: f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824
-  Project: https://github.com/rust-num/num-rational
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb.txt
-
 num-traits 0.2.19   [Windows]
   Declared license: MIT OR Apache-2.0
   Published source: https://static.crates.io/crates/num-traits/num-traits-0.2.19.crate
@@ -2053,14 +1910,6 @@ option-ext 0.2.0   [Windows]
   Project: https://github.com/soc/option-ext.git
   published crate: LICENSE.txt -> texts/66a3107d5ad6a058aab753eaac2047ccb2ed0e39465dd0fe5844da3e300d5172.txt
 
-option-operations 0.6.1   [Windows]
-  Declared license: MIT/Apache-2.0
-  Published source: https://static.crates.io/crates/option-operations/option-operations-0.6.1.crate
-  SHA-256: aca39cf52b03268400c16eeb9b56382ea3c3353409309b63f5c8f0b1faf42754
-  Project: https://github.com/fengalin/option-operations
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
 parking 2.2.1   [Windows]
   Declared license: Apache-2.0 OR MIT
   Published source: https://static.crates.io/crates/parking/parking-2.2.1.crate
@@ -2070,10 +1919,26 @@ parking 2.2.1   [Windows]
   published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
   published crate: LICENSE-THIRD-PARTY -> texts/9a6d7a3c1b8edcc706c4b6c37f8dae9a77f02c7f9051df603f975db136b55419.txt
 
+parking_lot 0.11.2   [Windows]
+  Declared license: Apache-2.0/MIT
+  Published source: https://static.crates.io/crates/parking_lot/parking_lot-0.11.2.crate
+  SHA-256: 7d17b78036a60663b797adeaee46f5c9dfebb86948d1255007a1d6be0271ff99
+  Project: https://github.com/Amanieu/parking_lot
+  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
+  published crate: LICENSE-MIT -> texts/c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5.txt
+
 parking_lot 0.12.5   [Linux + Windows]
   Declared license: MIT OR Apache-2.0
   Published source: https://static.crates.io/crates/parking_lot/parking_lot-0.12.5.crate
   SHA-256: 93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a
+  Project: https://github.com/Amanieu/parking_lot
+  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
+  published crate: LICENSE-MIT -> texts/c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5.txt
+
+parking_lot_core 0.8.6   [Windows]
+  Declared license: Apache-2.0/MIT
+  Published source: https://static.crates.io/crates/parking_lot_core/parking_lot_core-0.8.6.crate
+  SHA-256: 60a2cfe6f0ad2bfc16aefa463b497d5c7a5ecd44a23efa72aa342d90177356dc
   Project: https://github.com/Amanieu/parking_lot
   published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
   published crate: LICENSE-MIT -> texts/c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5.txt
@@ -2099,14 +1964,6 @@ paste 1.0.15   [Windows]
   Published source: https://static.crates.io/crates/paste/paste-1.0.15.crate
   SHA-256: 57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a
   Project: https://github.com/dtolnay/paste
-  published crate: LICENSE-APACHE -> texts/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt
-  published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
-pastey 0.2.3   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/pastey/pastey-0.2.3.crate
-  SHA-256: 2ee67f1008b1ba2321834326597b8e186293b049a023cdef258527550b9935b4
-  Project: https://github.com/as1100k/pastey
   published crate: LICENSE-APACHE -> texts/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a.txt
   published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
 
@@ -2185,7 +2042,7 @@ piper 0.2.5   [Windows]
   published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
   published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
 
-pkg-config 0.3.34   [Linux + Windows]
+pkg-config 0.3.34   [Linux]
   Declared license: MIT OR Apache-2.0
   Published source: https://static.crates.io/crates/pkg-config/pkg-config-0.3.34.crate
   SHA-256: f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548
@@ -2286,6 +2143,20 @@ profiling-procmacros 1.0.18   [Windows]
   Project: https://github.com/aclysma/profiling
   upstream license at published VCS revision: https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE -> texts/10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551.txt
   upstream license at published VCS revision: https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT -> texts/c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333.txt
+
+prost 0.13.5   [Windows]
+  Declared license: Apache-2.0
+  Published source: https://static.crates.io/crates/prost/prost-0.13.5.crate
+  SHA-256: 2796faa41db3ec313a31f7624d9286acf277b52de526150b7e69f3debf891ee5
+  Project: https://github.com/tokio-rs/prost
+  published crate: LICENSE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
+
+prost-derive 0.13.5   [Windows]
+  Declared license: Apache-2.0
+  Published source: https://static.crates.io/crates/prost-derive/prost-derive-0.13.5.crate
+  SHA-256: 8a56d757972c98b346a9b766e3f02746cde6dd1cd1d1d563472929fdd74bec4d
+  Project: https://github.com/tokio-rs/prost
+  published crate: LICENSE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
 
 pxfm 0.1.30   [Windows]
   Declared license: BSD-3-Clause OR Apache-2.0
@@ -2397,6 +2268,37 @@ rayon-core 1.13.0   [Windows]
   Project: https://github.com/rayon-rs/rayon
   published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
   published crate: LICENSE-MIT -> texts/0621878e61f0d0fda054bcbe02df75192c28bde1ecc8289cbd86aeba2dd72720.txt
+
+reactor-webrtc 0.32.0   [Windows]
+  Declared license: Apache-2.0
+  Published source: https://static.crates.io/crates/reactor-webrtc/reactor-webrtc-0.32.0.crate
+  SHA-256: 9afaa4d8e52c7c8305ec9024c459e13802b2dcc05510f7cb8505fcf87a5c56ef
+  Project: https://github.com/reactor-team/reactor-webrtc
+  upstream license at published VCS revision: https://raw.githubusercontent.com/reactor-team/reactor-webrtc/84a00e840ed49e3536d691a119125a7bcdec4872/LICENSE -> texts/fba93b1ccb169c2944a9b289f6b520bd9c28b72eb2d8ea5b72a4b482b2449cf3.txt
+  upstream native WebRTC notices: https://raw.githubusercontent.com/reactor-team/reactor-webrtc/84a00e840ed49e3536d691a119125a7bcdec4872/NOTICE.md -> texts/c7065717f4603e0b0da25cfce8c5d2fbd4f93cabe5e9a7cdd335dae55678568c.txt
+
+reactor-webrtc-dc-chunking 0.32.0   [Windows]
+  Declared license: Apache-2.0
+  Published source: https://static.crates.io/crates/reactor-webrtc-dc-chunking/reactor-webrtc-dc-chunking-0.32.0.crate
+  SHA-256: 03243c6393db5682eb021d183b7c50734e4c42a09b845d04b783e6ffbce2b9d4
+  Project: https://github.com/reactor-team/reactor-webrtc
+  upstream license at published VCS revision: https://raw.githubusercontent.com/reactor-team/reactor-webrtc/84a00e840ed49e3536d691a119125a7bcdec4872/LICENSE -> texts/fba93b1ccb169c2944a9b289f6b520bd9c28b72eb2d8ea5b72a4b482b2449cf3.txt
+  upstream native WebRTC notices: https://raw.githubusercontent.com/reactor-team/reactor-webrtc/84a00e840ed49e3536d691a119125a7bcdec4872/NOTICE.md -> texts/c7065717f4603e0b0da25cfce8c5d2fbd4f93cabe5e9a7cdd335dae55678568c.txt
+
+reactor-webrtc-sys 0.32.0   [Windows]
+  Declared license: Apache-2.0
+  Workspace source: vendor/reactor-webrtc-sys-0.32.0
+  upstream license at published VCS revision: https://raw.githubusercontent.com/reactor-team/reactor-webrtc/84a00e840ed49e3536d691a119125a7bcdec4872/LICENSE -> texts/fba93b1ccb169c2944a9b289f6b520bd9c28b72eb2d8ea5b72a4b482b2449cf3.txt
+  upstream native WebRTC notices: https://raw.githubusercontent.com/reactor-team/reactor-webrtc/84a00e840ed49e3536d691a119125a7bcdec4872/NOTICE.md -> texts/c7065717f4603e0b0da25cfce8c5d2fbd4f93cabe5e9a7cdd335dae55678568c.txt
+  vendored upstream: vendor/reactor-webrtc-sys-0.32.0/LICENSE -> texts/fba93b1ccb169c2944a9b289f6b520bd9c28b72eb2d8ea5b72a4b482b2449cf3.txt
+  vendored upstream: vendor/reactor-webrtc-sys-0.32.0/NOTICE.md -> texts/c7065717f4603e0b0da25cfce8c5d2fbd4f93cabe5e9a7cdd335dae55678568c.txt
+
+reed-solomon-erasure 6.0.0   [Windows]
+  Declared license: MIT
+  Published source: https://static.crates.io/crates/reed-solomon-erasure/reed-solomon-erasure-6.0.0.crate
+  SHA-256: 7263373d500d4d4f505d43a2a662d475a894aa94503a1ee28e9188b5f3960d4f
+  Project: https://github.com/darrenldl/reed-solomon-erasure
+  published crate: LICENSE -> texts/590944b7d6584b19e089020fb61305d2ac45c83e1bff7cdea9831bc1ec435e5d.txt
 
 ref-cast 1.0.27   [Windows]
   Declared license: MIT OR Apache-2.0
@@ -3088,14 +2990,6 @@ synstructure 0.14.0   [Windows]
   Project: https://github.com/mystor/synstructure
   published crate: LICENSE -> texts/219920e865eee70b7dcfc948a86b099e7f4fe2de01bcca2ca9a20c0a033f2b59.txt
 
-system-deps 9.0.1   [Windows]
-  Declared license: MIT OR Apache-2.0
-  Published source: https://static.crates.io/crates/system-deps/system-deps-9.0.1.crate
-  SHA-256: db551ad38aac61d5e0343e0eeeb0163be3115c4e23b6a025959570ee0c03c67d
-  Project: https://github.com/gdesmott/system-deps
-  published crate: LICENSE-APACHE -> texts/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt
-  published crate: LICENSE-MIT -> texts/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt
-
 taffy 0.13.0   [Windows]
   Declared license: MIT
   Published source: https://static.crates.io/crates/taffy/taffy-0.13.0.crate
@@ -3110,13 +3004,6 @@ target-features 0.1.6   [Windows]
   Project: https://github.com/calebzulawski/target-features
   published crate: LICENSE-APACHE -> texts/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt
   published crate: LICENSE-MIT -> texts/6cfe51b21bd30814a17d34967ae9372bd7ec3ea043afafbf2f0ec0fc6371d7a1.txt
-
-target-lexicon 0.13.5   [Windows]
-  Declared license: Apache-2.0 WITH LLVM-exception
-  Published source: https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.5.crate
-  SHA-256: adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca
-  Project: https://github.com/bytecodealliance/target-lexicon
-  published crate: LICENSE -> texts/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt
 
 tempfile 3.27.0   [Linux + Windows]
   Declared license: MIT OR Apache-2.0
@@ -3564,13 +3451,6 @@ vcpkg 0.2.15   [Linux]
   published crate: LICENSE-APACHE -> texts/60c93a31f490375aadf64098b75f10715010379541021e00261045d7800611d3.txt
   published crate: LICENSE-MIT -> texts/016d20f335060a70e79d9fcf8dfaa6201114d65d592211f4bdfb8ae9ca2bc1dc.txt
 
-version-compare 0.2.1   [Windows]
-  Declared license: MIT
-  Published source: https://static.crates.io/crates/version-compare/version-compare-0.2.1.crate
-  SHA-256: 03c2856837ef78f57382f06b2b8563a2f512f7185d732608fd9176cb3b8edf0e
-  Project: https://gitlab.com/timvisee/version-compare
-  published crate: LICENSE -> texts/cedfcc7ace1639adb054bd4a19b6f8585ccb2429a60b4bf51bfeb0601058c22c.txt
-
 version_check 0.9.5   [Linux + Windows]
   Declared license: MIT/Apache-2.0
   Published source: https://static.crates.io/crates/version_check/version_check-0.9.5.crate
@@ -3625,6 +3505,13 @@ web-time 1.1.0   [Windows]
   published crate: LICENSE-APACHE -> texts/54a744942eb3fa63a74d8d359989ed6962c04f3f10ff20cfa08ff8aa7efbe4e6.txt
   published crate: LICENSE-MIT -> texts/f428305bbf2e70fbd807af0f3c7ac1b7acfb95311640f451e9d2e48db6d7e96b.txt
 
+webpki-roots 1.0.12   [Windows]
+  Declared license: CDLA-Permissive-2.0
+  Published source: https://static.crates.io/crates/webpki-roots/webpki-roots-1.0.12.crate
+  SHA-256: 7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297
+  Project: https://github.com/rustls/webpki-roots
+  published crate: LICENSE -> texts/e271993808fec50ab29350b39539cdec611a9103f827e0aa26d61da70e2d33f8.txt
+
 weezl 0.1.12   [Windows]
   Declared license: MIT OR Apache-2.0
   Published source: https://static.crates.io/crates/weezl/weezl-0.1.12.crate
@@ -3647,6 +3534,14 @@ widestring 1.2.1   [Windows]
   Project: https://github.com/VoidStarKat/widestring-rs
   published crate: LICENSE-APACHE -> texts/a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9.txt
   published crate: LICENSE-MIT -> texts/508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1.txt
+
+winapi 0.3.9   [Windows]
+  Declared license: MIT/Apache-2.0
+  Published source: https://static.crates.io/crates/winapi/winapi-0.3.9.crate
+  SHA-256: 5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419
+  Project: https://github.com/retep998/winapi-rs
+  published crate: LICENSE-APACHE -> texts/b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1.txt
+  published crate: LICENSE-MIT -> texts/ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b.txt
 
 winapi-util 0.1.11   [Windows]
   Declared license: Unlicense OR MIT

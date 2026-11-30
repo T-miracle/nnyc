@@ -213,8 +213,18 @@ fn available_paths() -> Result<Vec<(String, DISPLAYCONFIG_PATH_INFO)>> {
     Ok(available)
 }
 
+pub(crate) fn virtual_output(path: &DISPLAYCONFIG_PATH_INFO) -> bool {
+    path.targetInfo.outputTechnology == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL
+        || crate::driver::bundled_adapter(path.targetInfo.adapterId)
+}
+
+/// Read-only test used to avoid adding a second vendor monitor during installer repair.
+pub fn has_builtin_display_target() -> Result<bool> {
+    Ok(available_paths()?.iter().any(|(_, path)| crate::driver::bundled_adapter(path.targetInfo.adapterId)))
+}
+
 fn physical(path: &DISPLAYCONFIG_PATH_INFO) -> bool {
-    !matches!(
+    !virtual_output(path) && !matches!(
         path.targetInfo.outputTechnology,
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL
             | DISPLAYCONFIG_OUTPUT_TECHNOLOGY_MIRACAST
@@ -222,9 +232,9 @@ fn physical(path: &DISPLAYCONFIG_PATH_INFO) -> bool {
     )
 }
 
-fn use_windows_layout() -> Result<()> {
+fn use_windows_layout(require_lock: bool) -> Result<()> {
     for phase in [SDC_VALIDATE, SDC_APPLY] {
-        if phase == SDC_APPLY {
+        if phase == SDC_APPLY && require_lock {
             crate::session::lock_confirmed()?;
         }
         let status = unsafe {
@@ -268,8 +278,7 @@ impl Snapshot {
                 source_name: source_name(path)?,
                 source_id: path.sourceInfo.id,
                 target_path,
-                virtual_display: path.targetInfo.outputTechnology
-                    == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL,
+                virtual_display: virtual_output(path),
                 rotation: path.targetInfo.rotation,
                 scaling: path.targetInfo.scaling,
                 refresh: fraction(path.targetInfo.refreshRate),
@@ -333,7 +342,7 @@ impl Snapshot {
             }
         }
         if lines.is_empty() {
-            lines.push("未检测到已启用的间接虚拟显示器。请先安装签名的虚拟显示驱动，并在 Windows 显示设置中启用扩展显示。".into());
+            lines.push("未检测到独立的防窥输出。请用 DeskStream 完整安装包修复，并检查 Windows 显示设置中的扩展屏。".into());
         }
         (eligible, lines.join("\n"))
     }
@@ -358,10 +367,10 @@ impl Snapshot {
         Ok(())
     }
 
-    /// If hardware was unplugged, return surviving physical screens only behind a confirmed lock.
+    /// If hardware was unplugged, apply the same lock policy to every fallback layout.
     /// Archive the original topology separately once local access is restored.
-    pub fn recover_locked(&self) -> Result<Option<String>> {
-        let failure = match self.restore_checked(true) {
+    pub fn recover(&self, require_lock: bool) -> Result<Option<String>> {
+        let failure = match self.restore_checked(require_lock) {
             Ok(()) => return Ok(None),
             Err(e) => e,
         };
@@ -385,12 +394,12 @@ impl Snapshot {
             missing.join("、")
         );
         if let Some(surviving) = self.surviving_layout(present)
-            && surviving.restore_checked(true).is_ok()
+            && surviving.restore_checked(require_lock).is_ok()
         {
             return Ok(Some(note));
         }
         let connected_physical: Vec<_> = available.iter().filter(|(_, p)| physical(p)).collect();
-        if use_windows_layout().is_ok() {
+        if use_windows_layout(require_lock).is_ok() {
             let active = Config::active()?;
             if !active.paths.is_empty()
                 && (connected_physical.is_empty() || active.paths.iter().any(physical))
@@ -416,7 +425,9 @@ impl Snapshot {
             if single.set(SDC_VALIDATE).is_err() {
                 continue;
             }
-            crate::session::lock_confirmed()?;
+            if require_lock {
+                crate::session::lock_confirmed()?;
+            }
             if single.set(SDC_APPLY).is_ok()
                 && Config::active()?.paths.iter().any(|p| {
                     physical(p)

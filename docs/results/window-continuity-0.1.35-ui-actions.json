@@ -1,0 +1,153 @@
+{
+  "note": "Window dimensions are logical pixels; origins are screen coordinates returned by Sky. The attempted out-of-bounds expansion was not a successful automated resize.",
+  "actions": [
+    {
+      "at_ms": 1795958147059,
+      "action": "before_move",
+      "bounds": [
+        {
+          "width": 1123,
+          "height": 721,
+          "x": 1078,
+          "y": 499
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958147585,
+      "action": "after_title_move",
+      "bounds": [
+        {
+          "width": 1123,
+          "height": 721,
+          "x": 1303,
+          "y": 611
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958190422,
+      "action": "right_edge_shrink",
+      "bounds": [
+        {
+          "width": 803,
+          "height": 721,
+          "x": 1303,
+          "y": 611
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958202153,
+      "action": "bottom_edge_shrink",
+      "bounds": [
+        {
+          "width": 803,
+          "height": 422,
+          "x": 1303,
+          "y": 611
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958212125,
+      "action": "maximize",
+      "bounds": [
+        {
+          "width": 2560,
+          "height": 1392,
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958220384,
+      "action": "restore",
+      "bounds": [
+        {
+          "width": 2560,
+          "height": 1392,
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958227025,
+      "action": "restore_settled",
+      "bounds": [
+        {
+          "width": 2560,
+          "height": 1392,
+          "x": 0,
+          "y": 0
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958269650,
+      "action": "system_restore",
+      "bounds": [
+        {
+          "width": 803,
+          "height": 422,
+          "x": 1303,
+          "y": 611
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958388300,
+      "action": "observed_resize_after_bounds_error",
+      "bounds": [
+        {
+          "width": 1535,
+          "height": 915,
+          "x": 770,
+          "y": 330
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958416293,
+      "action": "remote_sidebar_send_clicked"
+    },
+    {
+      "at_ms": 1795958424362,
+      "action": "remote_sidebar_receive_restored",
+      "bounds": [
+        {
+          "width": 1535,
+          "height": 915,
+          "x": 770,
+          "y": 330
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958568959,
+      "action": "stable_move_begin",
+      "bounds": [
+        {
+          "width": 1535,
+          "height": 915,
+          "x": 770,
+          "y": 330
+        }
+      ]
+    },
+    {
+      "at_ms": 1795958569494,
+      "action": "stable_move_end",
+      "bounds": [
+        {
+          "width": 1535,
+          "height": 915,
+          "x": 545,
+          "y": 420
+        }
+      ]
+    }
+  ]
+}

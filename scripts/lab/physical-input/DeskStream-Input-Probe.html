@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeskStream 实机延迟测试</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#26323a;color:white;font:20px "Microsoft YaHei UI",sans-serif}
+main{position:relative;width:100%;height:100%;overflow:hidden;background:#26323a}
+canvas{display:block;width:100%;height:100%}
+section{position:absolute;left:12.5%;top:56%;right:10%}p{margin:8px 0}
+button{margin-top:16px;padding:9px 24px;font:inherit;cursor:pointer}output{font:600 1.6em Consolas,monospace}
+#drag-track{position:relative;width:100%;height:42px;background:#334952;border-radius:4px}
+#drag-handle{position:absolute;left:0;top:0;margin:0;height:100%;max-width:100%;padding:0 14px;white-space:nowrap;touch-action:none;user-select:none;cursor:ew-resize}
+#drag-status{font-size:.85em}
+</style>
+<main id="probe"><canvas id="grid"></canvas><section>
+<output id="counter"></output><p id="help">点下方按钮后，请在主控电脑上轻按 F8。每按一次，画面编号加一。</p>
+<button id="start">全屏开始</button>
+<div id="drag-test" hidden>
+<p>按住把手横向拖动，松开后继续移动鼠标。</p>
+<div id="drag-track"><button type="button" id="drag-handle">拖拽测试 ↔</button></div>
+<p id="drag-status">等待拖动</p>
+</div></section></main>
+<script>
+"use strict";
+const panel = document.querySelector("#probe"), canvas = document.querySelector("#grid");
+const counter = document.querySelector("#counter"), start = document.querySelector("#start");
+let serial = crypto.getRandomValues(new Uint16Array(1))[0];
+function draw() {
+  const w = canvas.width = Math.round(panel.clientWidth * devicePixelRatio);
+  const h = canvas.height = Math.round(panel.clientHeight * devicePixelRatio);
+  const g = canvas.getContext("2d"), word = (0xcb << 16) | serial;
+  g.fillStyle = "#26323a"; g.fillRect(0, 0, w, h);
+  counter.textContent = document.fullscreenElement ? String(serial).padStart(5, "0") : "";
+  if (!document.fullscreenElement) return;
+  for (let col = 0; col < 24; col++) for (let row = 0; row < 2; row++) {
+    const bit = ((word >>> (23-col)) & 1) ^ row;
+    const x = Math.round((4+col)*w/32), y = Math.round((12+2*row)*h/32);
+    g.fillStyle = bit ? "#fff" : "#000";
+    g.fillRect(x, y, Math.round((5+col)*w/32)-x, Math.round((14+2*row)*h/32)-y);
+  }
+}
+start.onclick = async () => {
+  try { await panel.requestFullscreen(); }
+  catch { document.querySelector("#help").textContent = "浏览器未能进入全屏。请用 Edge 或 Chrome 打开文件，再点「全屏开始」。"; }
+};
+document.onfullscreenchange = () => {
+  start.hidden = !!document.fullscreenElement;
+  document.querySelector("#drag-test").hidden = !start.hidden;
+  document.querySelector("#help").textContent = start.hidden ? "轻按 F8 更新编号，按 Esc 退出全屏。" : "点「全屏开始」再测试。";
+  draw();
+};
+window.onresize = draw;
+window.addEventListener("keydown", e => {
+  // DeskStream sends a Windows virtual key. An injected VK_F8 can have no physical scan code.
+  if (!document.fullscreenElement || !(e.key === "F8" || e.code === "F8" || e.keyCode === 119)) return;
+  e.preventDefault();
+  if (!e.repeat) { serial = (serial+1) & 65535; draw(); }
+});
+draw();
+</script>
+<script id="drag-script">
+const handle = document.querySelector("#drag-handle"), track = document.querySelector("#drag-track");
+const dragStatus = document.querySelector("#drag-status");
+let pointer = null, grabX = 0, position = 0, releases = 0, cancels = 0;
+let releasedPointer = null, releasedPosition = 0;
+function describeDrag(state) {
+  dragStatus.textContent = `${state} · 把手 ${position} px · 松开 ${releases} 次 · 取消 ${cancels} 次`;
+}
+handle.addEventListener("pointerdown", e => {
+  if (pointer !== null || e.button !== 0 || !e.isPrimary) return;
+  e.preventDefault();
+  handle.setPointerCapture(e.pointerId);
+  pointer = e.pointerId;
+  releasedPointer = null;
+  grabX = e.clientX - position;
+  describeDrag("拖动中");
+});
+function finishDrag(e, released) {
+  if (e.pointerId !== pointer) return;
+  pointer = null;
+  if (released) {
+    releases++;
+    releasedPointer = e.pointerId;
+    releasedPosition = position;
+  } else {
+    cancels++;
+    if (handle.hasPointerCapture(e.pointerId)) handle.releasePointerCapture(e.pointerId);
+  }
+  describeDrag(released ? "已松开" : "拖动取消");
+}
+handle.addEventListener("pointerup", e => finishDrag(e, true));
+handle.addEventListener("pointercancel", e => finishDrag(e, false));
+handle.addEventListener("lostpointercapture", e => finishDrag(e, false));
+window.addEventListener("pointermove", e => {
+  if (e.pointerId === pointer) {
+    if (!(e.buttons & 1)) {
+      finishDrag(e, false);
+      describeDrag("已检测到松手，但未收到 pointerup");
+      return;
+    }
+    position = Math.round(Math.max(0, Math.min(track.clientWidth - handle.offsetWidth, e.clientX - grabX)));
+    handle.style.left = position + "px";
+    describeDrag("拖动中");
+  } else if (e.pointerId === releasedPointer && !e.buttons) {
+    describeDrag(handle.offsetLeft === releasedPosition ? "松开后把手稳定" : "松开后位置异常");
+    releasedPointer = null;
+  }
+});
+</script>
+</html>

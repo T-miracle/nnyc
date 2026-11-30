@@ -1,0 +1,42 @@
+{
+  "samples": 178,
+  "sessions": 1,
+  "counter_resets": 0,
+  "from_ms": 1795965520966,
+  "until_ms": 1795965699195,
+  "first_frames": 1030,
+  "last_frames": 10727,
+  "longest_no_new_frame_ms": 0,
+  "longest_sample_gap_ms": 1016,
+  "average_fps": 54.4195862086028,
+  "maximum_stall_ms": 1500,
+  "displayed_fps": 54.40753188313911,
+  "minimum_fps": 58,
+  "result": "FAIL",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "path": "direct",
+  "capture_source": "wgc",
+  "encoder": "h264_qsv",
+  "decoder": "d3d11va_h264",
+  "requested": {
+    "max_fps": 60,
+    "max_kbps": 30000
+  },
+  "encoder_gpu_input": false,
+  "gpu_fallback": [
+    3,
+    -1313558101
+  ],
+  "encode_mean_ms": 17.1198689542268,
+  "decode_mean_ms": 0.24155788095735115,
+  "max_present_gap_ms": 89.4423,
+  "p95_present_gap_max_ms": 73.5621,
+  "rtt_median_ms": 1.0,
+  "damaged_chains": 0,
+  "lost_packets": 511,
+  "encoder_restarts": 0,
+  "limitations": "TestUFO partly occluded by LocalSend; includes user window interaction. Not a key-to-photon measurement or unique-source-frame count."
+}

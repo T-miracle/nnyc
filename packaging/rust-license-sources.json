@@ -1,5 +1,17 @@
 [
   {
+    "packages": ["reactor-webrtc:0.32.0", "reactor-webrtc-sys:0.32.0", "reactor-webrtc-dc-chunking:0.32.0"],
+    "source": "https://raw.githubusercontent.com/reactor-team/reactor-webrtc/84a00e840ed49e3536d691a119125a7bcdec4872/LICENSE",
+    "role": "upstream license at published VCS revision",
+    "sha256": "fba93b1ccb169c2944a9b289f6b520bd9c28b72eb2d8ea5b72a4b482b2449cf3"
+  },
+  {
+    "packages": ["reactor-webrtc:0.32.0", "reactor-webrtc-sys:0.32.0", "reactor-webrtc-dc-chunking:0.32.0"],
+    "source": "https://raw.githubusercontent.com/reactor-team/reactor-webrtc/84a00e840ed49e3536d691a119125a7bcdec4872/NOTICE.md",
+    "role": "upstream native WebRTC notices",
+    "sha256": "c7065717f4603e0b0da25cfce8c5d2fbd4f93cabe5e9a7cdd335dae55678568c"
+  },
+  {
     "packages": [
       "accesskit:0.24.1"
     ],

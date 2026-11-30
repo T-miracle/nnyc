@@ -148,7 +148,15 @@ def build(output, offline, cache):
                  "license": pkg["license"], "notices": []}
         entries[key] = entry
         if pkg["source"] is None:
-            entry["workspace_source"] = Path(pkg["manifest_path"]).parent.relative_to(REPO).as_posix()
+            folder = Path(pkg["manifest_path"]).parent
+            entry["workspace_source"] = folder.relative_to(REPO).as_posix()
+            if entry["workspace_source"].startswith("vendor/"):
+                for label in ("LICENSE", "NOTICE.md"):
+                    data = (folder / label).read_bytes().replace(b"\r\n", b"\n")
+                    digest = sha(data)
+                    blobs[digest] = data
+                    entry["notices"].append({"source": entry["workspace_source"] + "/" + label,
+                                             "role": "vendored upstream", "sha256": digest})
             continue
         if pkg["source"] != CRATES_IO:
             raise ValueError(f"Add a reviewed source reader for {key} from {pkg['source']}")
@@ -191,7 +199,7 @@ def build(output, offline, cache):
         "THIRD-PARTY-RUST.zip contains INDEX.json and the referenced exact-byte texts under texts/<SHA-256>.txt.",
         "The two products share this catalog. Each component has its target membership below.",
         "The workspace sources are the crates/ paths listed below. Their package manifests specify no project-wide license grant.",
-        "GStreamer, Microsoft redistributables and deployment service images have separate upstream distributions.",
+        "Native codec libraries, Microsoft redistributables and deployment service images have separate upstream distributions.",
         "",
         "Behavioral references",
         "RustDesk: Windows session and privacy behavior; upstream GNU Affero General Public License version 3.",

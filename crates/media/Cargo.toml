@@ -7,14 +7,21 @@ edition.workspace = true
 optical-check = []
 
 [dependencies]
+desk-stream-settings = { path = "../stream-settings" }
 anyhow = "1"
-gst = { package = "gstreamer", version = "0.25", features = ["v1_24"] }
-gst-sdp = { package = "gstreamer-sdp", version = "0.25" }
-gst-video = { package = "gstreamer-video", version = "0.25", features = ["v1_24"] }
-gst-webrtc = { package = "gstreamer-webrtc", version = "0.25", features = ["v1_24"] }
+crc32fast = "1"
+memchr = "2"
+reactor-webrtc = "=0.32.0"
+reactor-webrtc-sys = { version = "=0.32.0", features = ["external-h264"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-url = "2"
+kcp = "0.6"
+reed-solomon-erasure = "6"
+
+[build-dependencies]
+cc = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }
+desk-windows = { path = "../windows-host" }
+windows = { version = "0.62", features = ["Foundation", "Graphics_Capture", "Graphics_DirectX_Direct3D11", "Win32_System_WinRT_Graphics_Capture", "Win32_System_WinRT_Direct3D11", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "Win32_NetworkManagement_WindowsFirewall", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Ole", "Win32_System_Variant", "Win32_System_Wmi"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Networking_WinSock", "Win32_System_LibraryLoader", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging"] }

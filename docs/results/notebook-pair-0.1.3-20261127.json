@@ -1,0 +1,103 @@
+{
+  "date": "2026-11-27",
+  "source": {
+    "old": "Viewer-notebook-20261127-215832-353ed5.jsonl",
+    "new": "Viewer-013-notebook-20261127-223905.jsonl"
+  },
+  "viewer": {
+    "version": "0.1.3",
+    "executable_sha256": "576d867ebc7cd004485dd3b8cef8389af038db486764f6c6bbdae142dda8d13c",
+    "media_sha256": "f1f2759194482a244e15968100577a0ccddec0ebe4e173db3496694741e0ea11"
+  },
+  "host_version_evidence": "User confirmed upgrading the notebook; host binary hash not measured.",
+  "previous": [
+    {
+      "accepted_utc": "2026-11-27T13:59:20.512000+00:00",
+      "phases_after_accept_ms": {
+        "channel_open": 18214,
+        "answer": 18027,
+        "offer": 17595,
+        "media_ready": 3837,
+        "worker_started": 84
+      },
+      "first_positive_sample_ms": 19033,
+      "first_control_ready_sample_ms": 20039,
+      "path_at_first_video": "lan",
+      "first_minute_1080p": {
+        "duration_seconds": 60.292,
+        "frames": 1596,
+        "fps": 26.47,
+        "packets": 13535,
+        "lost": 0,
+        "median_rtt_ms": 1.909,
+        "paths": [
+          "lan"
+        ],
+        "encoder": "qsvh264enc",
+        "decoder": "d3d11h264dec"
+      }
+    },
+    {
+      "accepted_utc": "2026-11-27T14:19:22.916000+00:00",
+      "phases_after_accept_ms": {
+        "channel_open": 6783,
+        "answer": 6392,
+        "offer": 6386,
+        "media_ready": 3175,
+        "worker_started": 8
+      },
+      "first_positive_sample_ms": 7191,
+      "first_control_ready_sample_ms": 8194,
+      "path_at_first_video": "direct",
+      "first_minute_1080p": {
+        "duration_seconds": 60.347,
+        "frames": 917,
+        "fps": 15.2,
+        "packets": 20429,
+        "lost": 0,
+        "median_rtt_ms": 1.0,
+        "paths": [
+          "direct"
+        ],
+        "encoder": "qsvh264enc",
+        "decoder": "d3d11h264dec"
+      }
+    }
+  ],
+  "candidate": [
+    {
+      "accepted_utc": "2026-11-27T14:39:46.200000+00:00",
+      "phases_after_accept_ms": {
+        "control_ready": 4049,
+        "first_frame": 4046,
+        "channel_open": 3644,
+        "answer": 3370,
+        "offer": 3364,
+        "media_ready": 1193,
+        "worker_started": 1,
+        "worker_prepared": 1
+      },
+      "first_positive_sample_ms": 4139,
+      "first_control_ready_sample_ms": 4139,
+      "path_at_first_video": "direct",
+      "first_minute_1080p": {
+        "duration_seconds": 60.349,
+        "frames": 2371,
+        "fps": 39.29,
+        "packets": 48451,
+        "lost": 0,
+        "median_rtt_ms": 1.0,
+        "paths": [
+          "direct"
+        ],
+        "encoder": "qsvh264enc",
+        "decoder": "d3d11h264dec"
+      },
+      "ms_after_start_of_ui_click": {
+        "control_ready": 4413,
+        "first_frame": 4410
+      }
+    }
+  ],
+  "scope": "Physical Windows pair, same notebook and desktop. Original build publishes frames once a second. Compare first_positive_sample_ms on both releases. First_frame and control_ready phases in 0.1.3 use the sink render counter and protocol confirmation. UI click start is timestamped immediately before the automation click. Desktop content and driver/OS warmth are uncontrolled; each session is an observation, not a latency percentile."
+}

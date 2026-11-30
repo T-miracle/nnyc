@@ -1,0 +1,272 @@
+{
+  "session_report": "viewer-resize035-20261129-211233.jsonl",
+  "viewer_pid": 11716,
+  "intervals": {
+    "initial_connection": {
+      "samples": 87,
+      "sessions": 1,
+      "counter_resets": 0,
+      "from_ms": 1795958059887,
+      "until_ms": 1795958146464,
+      "first_frames": 8,
+      "last_frames": 240,
+      "longest_no_new_frame_ms": 7056,
+      "longest_sample_gap_ms": 1016,
+      "average_fps": 2.738947372612722,
+      "maximum_stall_ms": 1500,
+      "result": "FAIL",
+      "minimum_fps": 0.0,
+      "maximum_fps": 17.817502449411656,
+      "first_pipeline": {
+        "capture_ticks": 2,
+        "submitted_frames": 61,
+        "sent_frames": 61,
+        "encoder_restarts": 0,
+        "last_encoder_error": null
+      },
+      "last_pipeline": {
+        "capture_ticks": 243,
+        "submitted_frames": 302,
+        "sent_frames": 260,
+        "encoder_restarts": 9,
+        "last_encoder_error": -22
+      },
+      "additional_encoder_restarts": 9,
+      "dimensions": [
+        [
+          1280,
+          720
+        ],
+        [
+          1920,
+          1080
+        ]
+      ]
+    },
+    "resize_and_control": {
+      "samples": 233,
+      "sessions": 1,
+      "counter_resets": 0,
+      "from_ms": 1795958189834,
+      "until_ms": 1795958423407,
+      "first_frames": 1301,
+      "last_frames": 7752,
+      "longest_no_new_frame_ms": 0,
+      "longest_sample_gap_ms": 1016,
+      "average_fps": 27.620382297625884,
+      "maximum_stall_ms": 1500,
+      "result": "PASS",
+      "minimum_fps": 23.95957540437773,
+      "maximum_fps": 30.916503798192224,
+      "first_pipeline": {
+        "capture_ticks": 1365,
+        "submitted_frames": 1424,
+        "sent_frames": 1377,
+        "encoder_restarts": 9,
+        "last_encoder_error": -22
+      },
+      "last_pipeline": {
+        "capture_ticks": 8241,
+        "submitted_frames": 8301,
+        "sent_frames": 8254,
+        "encoder_restarts": 9,
+        "last_encoder_error": -22
+      },
+      "additional_encoder_restarts": 0,
+      "dimensions": [
+        [
+          1920,
+          1080
+        ]
+      ]
+    },
+    "whole_test": {
+      "samples": 362,
+      "sessions": 1,
+      "counter_resets": 0,
+      "from_ms": 1795958059887,
+      "until_ms": 1795958423407,
+      "first_frames": 8,
+      "last_frames": 7752,
+      "longest_no_new_frame_ms": 7056,
+      "longest_sample_gap_ms": 1017,
+      "average_fps": 21.264354500885197,
+      "maximum_stall_ms": 1500,
+      "result": "FAIL",
+      "minimum_fps": 0.0,
+      "maximum_fps": 30.916503798192224,
+      "first_pipeline": {
+        "capture_ticks": 2,
+        "submitted_frames": 61,
+        "sent_frames": 61,
+        "encoder_restarts": 0,
+        "last_encoder_error": null
+      },
+      "last_pipeline": {
+        "capture_ticks": 8241,
+        "submitted_frames": 8301,
+        "sent_frames": 8254,
+        "encoder_restarts": 9,
+        "last_encoder_error": -22
+      },
+      "additional_encoder_restarts": 9,
+      "dimensions": [
+        [
+          1280,
+          720
+        ],
+        [
+          1920,
+          1080
+        ]
+      ]
+    },
+    "stable_title_move": {
+      "samples": 31,
+      "sessions": 1,
+      "counter_resets": 0,
+      "from_ms": 1795958568372,
+      "until_ms": 1795958598574,
+      "first_frames": 11727,
+      "last_frames": 12560,
+      "longest_no_new_frame_ms": 0,
+      "longest_sample_gap_ms": 1016,
+      "average_fps": 27.558192989447786,
+      "maximum_stall_ms": 1500,
+      "result": "PASS",
+      "minimum_fps": 24.832267962818342,
+      "maximum_fps": 29.866318359025005,
+      "first_pipeline": {
+        "capture_ticks": 12482,
+        "submitted_frames": 12542,
+        "sent_frames": 12495,
+        "encoder_restarts": 9,
+        "last_encoder_error": -22
+      },
+      "last_pipeline": {
+        "capture_ticks": 13367,
+        "submitted_frames": 13427,
+        "sent_frames": 13380,
+        "encoder_restarts": 9,
+        "last_encoder_error": -22
+      },
+      "additional_encoder_restarts": 0,
+      "dimensions": [
+        [
+          1920,
+          1080
+        ]
+      ]
+    }
+  },
+  "encoder_failure_transitions": [
+    {
+      "at_ms": 1795958074984,
+      "frames": 78,
+      "pipeline": {
+        "capture_ticks": 25,
+        "submitted_frames": 84,
+        "sent_frames": 80,
+        "encoder_restarts": 1,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 30000
+    },
+    {
+      "at_ms": 1795958084060,
+      "frames": 89,
+      "pipeline": {
+        "capture_ticks": 43,
+        "submitted_frames": 102,
+        "sent_frames": 94,
+        "encoder_restarts": 2,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 16798
+    },
+    {
+      "at_ms": 1795958092099,
+      "frames": 108,
+      "pipeline": {
+        "capture_ticks": 69,
+        "submitted_frames": 128,
+        "sent_frames": 114,
+        "encoder_restarts": 3,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 209
+    },
+    {
+      "at_ms": 1795958101150,
+      "frames": 131,
+      "pipeline": {
+        "capture_ticks": 98,
+        "submitted_frames": 157,
+        "sent_frames": 138,
+        "encoder_restarts": 4,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 20791
+    },
+    {
+      "at_ms": 1795958109195,
+      "frames": 153,
+      "pipeline": {
+        "capture_ticks": 130,
+        "submitted_frames": 189,
+        "sent_frames": 166,
+        "encoder_restarts": 5,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 8757
+    },
+    {
+      "at_ms": 1795958118262,
+      "frames": 179,
+      "pipeline": {
+        "capture_ticks": 161,
+        "submitted_frames": 220,
+        "sent_frames": 193,
+        "encoder_restarts": 6,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 14329
+    },
+    {
+      "at_ms": 1795958126338,
+      "frames": 190,
+      "pipeline": {
+        "capture_ticks": 180,
+        "submitted_frames": 239,
+        "sent_frames": 208,
+        "encoder_restarts": 7,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 8364
+    },
+    {
+      "at_ms": 1795958135410,
+      "frames": 214,
+      "pipeline": {
+        "capture_ticks": 206,
+        "submitted_frames": 265,
+        "sent_frames": 229,
+        "encoder_restarts": 8,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 214
+    },
+    {
+      "at_ms": 1795958144452,
+      "frames": 240,
+      "pipeline": {
+        "capture_ticks": 243,
+        "submitted_frames": 302,
+        "sent_frames": 260,
+        "encoder_restarts": 9,
+        "last_encoder_error": -22
+      },
+      "encoder_kbps": 15188
+    }
+  ]
+}
